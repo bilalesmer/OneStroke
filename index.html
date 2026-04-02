@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1D9E75">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="OneStroke">
+<title>OneStroke</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f8f6;color:#1a1a1a;min-height:100vh;}
+#app{max-width:440px;margin:0 auto;padding:0;}
+
+/* HOME */
+#screen-home{padding:1.25rem;}
+.home-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1rem;}
+.home-title{font-size:22px;font-weight:600;letter-spacing:3px;color:#1a1a1a;}
+.home-score{font-size:13px;color:#888;}
+.home-progress{height:3px;background:#e8e8e4;border-radius:2px;margin-bottom:1.25rem;overflow:hidden;}
+.home-progress-fill{height:100%;background:#1D9E75;border-radius:2px;transition:width 0.4s ease;}
+.levels-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.level-card{border-radius:14px;border:1px solid #e8e8e4;background:#fff;padding:12px;cursor:pointer;transition:background 0.15s,transform 0.1s;position:relative;overflow:hidden;}
+.level-card:active{transform:scale(0.97);}
+.level-card.unlocked:hover{background:#f5f5f2;}
+.level-card.locked{cursor:default;opacity:0.4;}
+.level-card.completed{border-color:rgba(29,158,117,0.4);background:#f8fffc;}
+.card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.card-num{font-size:10px;letter-spacing:1.5px;color:#999;font-weight:600;}
+.card-stars{font-size:11px;}
+.card-preview{width:100%;height:80px;display:block;}
+.card-name{font-size:13px;font-weight:600;color:#1a1a1a;margin-top:8px;}
+.lock-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(248,248,246,0.6);}
+.lock-icon{width:22px;height:22px;opacity:0.35;}
+
+/* GAME */
+#screen-game{display:none;padding:1rem;}
+.game-topbar{display:flex;align-items:center;gap:10px;margin-bottom:.75rem;}
+.back-btn{font-size:14px;color:#888;cursor:pointer;padding:4px 0;border:none;background:none;font-family:inherit;}
+.back-btn:active{color:#1a1a1a;}
+.game-gtitle{font-size:12px;font-weight:600;letter-spacing:2px;color:#aaa;}
+.game-level{font-size:18px;font-weight:600;color:#1a1a1a;text-align:center;margin-bottom:3px;}
+.game-hint{font-size:12px;color:#888;text-align:center;margin-bottom:10px;min-height:16px;}
+.game-stars{display:flex;justify-content:center;gap:8px;margin-bottom:10px;}
+.star{font-size:22px;transition:transform 0.25s;display:inline-block;}
+.canvas-wrap{position:relative;border-radius:14px;border:1px solid #e8e8e4;overflow:hidden;background:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.game-canvas{display:block;width:100%;touch-action:none;}
+.feedback{text-align:center;margin-top:10px;font-size:13px;font-weight:600;min-height:18px;}
+.edge-counter{text-align:center;font-size:12px;color:#999;margin-top:4px;min-height:16px;}
+.btn-row{display:flex;gap:8px;margin-top:10px;}
+.btn-row button{flex:1;padding:12px;border:1px solid #e0e0dc;border-radius:10px;background:#fff;color:#1a1a1a;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent;}
+.btn-row button:active{background:#f0f0ec;transform:scale(0.97);}
+
+/* OVERLAY */
+.overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,0.5);border-radius:14px;align-items:center;justify-content:center;z-index:10;}
+.overlay.show{display:flex;}
+.result-card{background:#fff;border-radius:18px;padding:26px 22px;width:300px;text-align:center;}
+.r-title{font-size:16px;font-weight:600;margin-bottom:12px;color:#1a1a1a;}
+.r-stars-txt{font-size:34px;margin-bottom:6px;}
+.r-msg{font-size:13px;color:#888;margin-bottom:18px;}
+.result-card hr{border:none;border-top:1px solid #f0f0ec;margin-bottom:14px;}
+.btn-next-lvl{width:100%;padding:13px;background:rgba(29,158,117,0.12);color:#0F6E56;border:1px solid rgba(29,158,117,0.35);border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px;font-family:inherit;}
+.btn-home-ret{width:100%;padding:12px;background:#f8f8f6;color:#444;border:1px solid #e8e8e4;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:10px;font-family:inherit;}
+.btn-retry-o{width:100%;padding:12px;background:#f8f8f6;color:#444;border:1px solid #e8e8e4;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;}
+.btn-next-lvl:active,.btn-home-ret:active,.btn-retry-o:active{opacity:0.75;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen-home">
+    <div class="home-header">
+      <div class="home-title">ONESTROKE</div>
+      <div class="home-score">⭐ <span id="home-score">0</span></div>
+    </div>
+    <div class="home-progress"><div class="home-progress-fill" id="home-progress" style="width:0%"></div></div>
+    <div class="levels-grid" id="levels-grid"></div>
+  </div>
+
+  <div id="screen-game">
+    <div class="game-topbar">
+      <button class="back-btn" id="back-btn">← Back</button>
+      <div class="game-gtitle">ONESTROKE</div>
+    </div>
+    <div class="game-level" id="game-level-name"></div>
+    <div class="game-hint" id="game-hint"></div>
+    <div class="game-stars">
+      <span class="star" id="s1">☆</span>
+      <span class="star" id="s2">☆</span>
+      <span class="star" id="s3">☆</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas class="game-canvas" id="game-canvas"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="result-card">
+          <div class="r-title" id="r-title"></div>
+          <div class="r-stars-txt" id="r-stars-overlay"></div>
+          <div class="r-msg" id="r-msg"></div>
+          <hr>
+          <button class="btn-next-lvl" id="btn-next-lvl"></button>
+          <button class="btn-home-ret" id="btn-home-ret">Back to Home</button>
+          <button class="btn-retry-o" id="btn-retry-o">Try Again 🔄</button>
+        </div>
+      </div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="edge-counter" id="edge-counter"></div>
+    <div class="btn-row">
+      <button id="btn-clear">Clear</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function pNodes(cx,cy,r,n,sa){
+  sa=sa!==undefined?sa:-Math.PI/2;
+  return Array.from({length:n},(_,i)=>{const a=sa+2*Math.PI*i/n;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];});
+}
+function pEdges(n){return Array.from({length:n},(_,i)=>([i,(i+1)%n]));}
+
+// Canvas logical size
+const LW=420, LH=310;
+
+const levels=[
+  {name:"Line",hint:"A → B",
+   nodes:[[80,155],[340,155]],edges:[[0,1]]},
+  {name:"Triangle",hint:"Tap nodes to travel between them",
+   nodes:[[210,45],[75,255],[345,255]],edges:[[0,1],[1,2],[2,0]]},
+  {name:"Square",hint:"Visit all 4 edges exactly once",
+   nodes:[[105,75],[315,75],[315,235],[105,235]],edges:[[0,1],[1,2],[2,3],[3,0]]},
+  {name:"Pine Tree",hint:"All 6 edges — start from D or E",
+   nodes:[[210,40],[148,172],[272,172],[55,292],[365,292]],
+   edges:[[0,1],[0,2],[1,2],[1,3],[3,4],[4,2]]},
+  {name:"Double Triangle",hint:"11 edges — start from B or C",
+   nodes:[[210,18],[330,148],[90,148],[210,100],[168,162],[252,162],[345,290],[75,290]],
+   edges:[[0,2],[0,1],[2,1],[3,4],[3,5],[4,5],[2,4],[1,5],[4,7],[5,6],[7,6]]},
+  {name:"Diamond House",hint:"Triangle on top, X inside the square",
+   nodes:[[210,30],[105,160],[315,160],[315,280],[105,280]],
+   edges:[[0,1],[0,2],[1,2],[2,3],[3,4],[4,1],[1,3],[2,4]]},
+  {name:"Square in Square",hint:"Outer diamond + inner square with X",
+   nodes:[[210,15],[392,155],[210,292],[28,155],[120,72],[300,72],[300,232],[120,232],[210,152]],
+   edges:[[0,4],[0,5],[1,5],[1,6],[2,6],[2,7],[3,7],[3,4],[4,5],[5,6],[6,7],[7,4],[4,8],[8,6],[5,8],[8,7]]},
+  {name:"Pentagon",hint:"5-sided regular shape",
+   nodes:pNodes(210,158,118,5),edges:pEdges(5)},
+  {name:"Hexagon",hint:"6-sided regular shape",
+   nodes:pNodes(210,158,112,6),edges:pEdges(6)},
+];
+
+const N=levels.length;
+let unlockedUpTo=0;
+let earnedStars=new Array(N).fill(0);
+let currentIdx=0;
+let visitedNodes=[],usedEdges=new Set(),currentNode=-1,gameOver=false,isStuck=false;
+
+function edgeKey(a,b){return Math.min(a,b)+'-'+Math.max(a,b);}
+function getAdj(lvl){
+  const adj=Array.from({length:lvl.nodes.length},()=>[]);
+  lvl.edges.forEach(([a,b])=>{adj[a].push(b);adj[b].push(a);});
+  return adj;
+}
+function nodeName(i){return String.fromCharCode(65+i);}
+function isDone(lvl){return usedEdges.size===lvl.edges.length;}
+function updateCounter(lvl){
+  document.getElementById('edge-counter').textContent=`Edges: ${usedEdges.size} / ${lvl.edges.length}`;
+}
+
+// Canvas scale
+let canvasScale=1;
+function setupCanvas(){
+  const gc=document.getElementById('game-canvas');
+  const wrap=gc.parentElement;
+  const w=wrap.clientWidth||360;
+  canvasScale=w/LW;
+  gc.width=LW;
+  gc.height=LH;
+  gc.style.width=w+'px';
+  gc.style.height=(LH*canvasScale)+'px';
+}
+
+function render(lvl){
+  const gc=document.getElementById('game-canvas');
+  const ctx=gc.getContext('2d');
+  ctx.clearRect(0,0,LW,LH);
+  const adj=getAdj(lvl);
+
+  // Edges
+  lvl.edges.forEach(([a,b])=>{
+    const key=edgeKey(a,b),used=usedEdges.has(key);
+    const[ax,ay]=lvl.nodes[a],[bx,by]=lvl.nodes[b];
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
+    ctx.strokeStyle=used?'#1D9E75':'rgba(120,120,120,0.25)';
+    ctx.lineWidth=used?3.5:2;ctx.stroke();
+  });
+
+  // Highlight reachable
+  if(currentNode!==-1&&!gameOver){
+    adj[currentNode].forEach(nb=>{
+      if(!usedEdges.has(edgeKey(currentNode,nb))){
+        const[ax,ay]=lvl.nodes[currentNode],[bx,by]=lvl.nodes[nb];
+        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
+        ctx.strokeStyle='rgba(29,158,117,0.25)';ctx.lineWidth=8;
+        ctx.setLineDash([8,5]);ctx.stroke();ctx.setLineDash([]);
+      }
+    });
+  }
+
+  // Nodes
+  lvl.nodes.forEach(([x,y],i)=>{
+    const isCurrent=i===currentNode;
+    const isReachable=currentNode!==-1&&!gameOver&&adj[currentNode].includes(i)&&!usedEdges.has(edgeKey(currentNode,i));
+    const isVisited=visitedNodes.includes(i);
+    ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);
+    if(isCurrent)ctx.fillStyle='#1D9E75';
+    else if(isReachable)ctx.fillStyle='rgba(29,158,117,0.18)';
+    else if(isVisited)ctx.fillStyle='rgba(29,158,117,0.08)';
+    else ctx.fillStyle='rgba(210,210,210,0.7)';
+    ctx.fill();
+    ctx.strokeStyle=isCurrent?'#0F6E56':isReachable?'rgba(29,158,117,0.6)':'rgba(29,158,117,0.25)';
+    ctx.lineWidth=isCurrent?2.5:1.5;ctx.stroke();
+    ctx.fillStyle=isCurrent?'#fff':'#444';
+    ctx.font='600 11px -apple-system,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(nodeName(i),x,y);
+  });
+}
+
+function setFeedback(msg,isError){
+  const el=document.getElementById('feedback');
+  el.textContent=msg;
+  el.style.color=isError?'#E24B4A':'#E07020';
+}
+function setStars(n){
+  ['s1','s2','s3'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    el.textContent=i<n?'⭐':'☆';
+    el.style.transform=i<n?'scale(1.2)':'scale(1)';
+  });
+}
+function resetGameState(){
+  visitedNodes=[];usedEdges=new Set();currentNode=-1;gameOver=false;isStuck=false;
+}
+function totalScore(){return earnedStars.reduce((a,b)=>a+b,0);}
+function completedCount(){return earnedStars.filter(s=>s>0).length;}
+
+function drawPreview(canvas,lvl){
+  const ctx=canvas.getContext('2d');
+  const cw=canvas.width,ch=canvas.height;
+  ctx.clearRect(0,0,cw,ch);
+  const ns=lvl.nodes;
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  ns.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
+  const pad=10,sc=Math.min((cw-pad*2)/(x1-x0||1),(ch-pad*2)/(y1-y0||1));
+  const ox=(cw-(x1-x0)*sc)/2-x0*sc,oy=(ch-(y1-y0)*sc)/2-y0*sc;
+  const tx=x=>x*sc+ox,ty=y=>y*sc+oy;
+  ctx.strokeStyle='rgba(40,40,40,0.8)';
+  ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';
+  lvl.edges.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(tx(ns[a][0]),ty(ns[a][1]));ctx.lineTo(tx(ns[b][0]),ty(ns[b][1]));ctx.stroke();});
+  ctx.fillStyle='rgba(29,158,117,0.6)';
+  ns.forEach(([x,y])=>{ctx.beginPath();ctx.arc(tx(x),ty(y),4,0,Math.PI*2);ctx.fill();});
+}
+
+function buildHome(){
+  const grid=document.getElementById('levels-grid');grid.innerHTML='';
+  document.getElementById('home-score').textContent=totalScore();
+  document.getElementById('home-progress').style.width=(completedCount()/N*100)+'%';
+  levels.forEach((lvl,i)=>{
+    const stars=earnedStars[i],isUnlocked=i<=unlockedUpTo,isCompleted=stars>0;
+    const card=document.createElement('div');
+    card.className='level-card'+(isUnlocked?' unlocked':'  locked')+(isCompleted?' completed':'');
+    const top=document.createElement('div');top.className='card-top';
+    top.innerHTML=`<span class="card-num">LEVEL ${i+1}</span><span class="card-stars">${isCompleted?'⭐'.repeat(stars)+'☆'.repeat(3-stars):'☆☆☆'}</span>`;
+    const cv=document.createElement('canvas');cv.className='card-preview';
+    cv.width=180;cv.height=80;
+    const nm=document.createElement('div');nm.className='card-name';nm.textContent=lvl.name;
+    card.appendChild(top);card.appendChild(cv);card.appendChild(nm);
+    if(!isUnlocked){
+      const ld=document.createElement('div');ld.className='lock-overlay';
+      ld.innerHTML=`<svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+      card.appendChild(ld);
+    }
+    if(isUnlocked)card.addEventListener('click',()=>startLevel(i));
+    grid.appendChild(card);
+    requestAnimationFrame(()=>drawPreview(cv,lvl));
+  });
+}
+
+function startLevel(idx){
+  currentIdx=idx;resetGameState();
+  document.getElementById('screen-home').style.display='none';
+  document.getElementById('screen-game').style.display='block';
+  document.getElementById('game-level-name').textContent=levels[idx].name;
+  document.getElementById('game-hint').textContent=levels[idx].hint;
+  document.getElementById('feedback').textContent='';
+  document.getElementById('edge-counter').textContent=`Edges: 0 / ${levels[idx].edges.length}`;
+  document.getElementById('overlay').classList.remove('show');
+  setStars(0);
+  setupCanvas();
+  render(levels[idx]);
+}
+
+function goHome(){
+  document.getElementById('screen-game').style.display='none';
+  document.getElementById('screen-home').style.display='block';
+  buildHome();
+}
+function goNextLevel(){const next=currentIdx+1;if(next<N)startLevel(next);else goHome();}
+
+document.getElementById('back-btn').onclick=goHome;
+document.getElementById('btn-home-ret').onclick=goHome;
+document.getElementById('btn-next-lvl').onclick=goNextLevel;
+document.getElementById('btn-retry-o').onclick=()=>{
+  document.getElementById('overlay').classList.remove('show');
+  resetGameState();setStars(0);
+  document.getElementById('feedback').textContent='';
+  document.getElementById('edge-counter').textContent=`Edges: 0 / ${levels[currentIdx].edges.length}`;
+  document.getElementById('game-hint').textContent=levels[currentIdx].hint;
+  render(levels[currentIdx]);
+};
+document.getElementById('btn-clear').onclick=()=>{
+  if(gameOver)return;
+  resetGameState();setStars(0);setFeedback('');
+  document.getElementById('edge-counter').textContent=`Edges: 0 / ${levels[currentIdx].edges.length}`;
+  document.getElementById('game-hint').textContent=levels[currentIdx].hint;
+  render(levels[currentIdx]);
+};
+
+function showOverlay(stars){
+  const msgs=['','Good start! 💪','Great job! 🎯','Perfect! 🌟'];
+  document.getElementById('r-title').textContent=levels[currentIdx].name;
+  document.getElementById('r-stars-overlay').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  document.getElementById('r-msg').textContent=msgs[stars];
+  document.getElementById('btn-next-lvl').textContent=currentIdx===N-1?'Finish 🎉':'Next Level →';
+  document.getElementById('overlay').classList.add('show');
+}
+
+function getCanvasPos(e){
+  const gc=document.getElementById('game-canvas');
+  const r=gc.getBoundingClientRect();
+  let cx,cy;
+  if(e.changedTouches){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
+  else{cx=e.clientX;cy=e.clientY;}
+  return[(cx-r.left)/canvasScale,(cy-r.top)/canvasScale];
+}
+
+function hitNode(lvl,[px,py]){
+  for(let i=0;i<lvl.nodes.length;i++){
+    const[nx,ny]=lvl.nodes[i];
+    if(Math.hypot(px-nx,py-ny)<24)return i;
+  }
+  return -1;
+}
+
+function handleTap(e){
+  if(gameOver)return;
+  e.preventDefault();
+  const lvl=levels[currentIdx];
+  const hit=hitNode(lvl,getCanvasPos(e));
+  if(hit===-1)return;
+
+  if(currentNode===-1){
+    isStuck=false;currentNode=hit;visitedNodes=[hit];
+    document.getElementById('game-hint').textContent=`On ${nodeName(hit)} — tap a connected node`;
+    setFeedback('');updateCounter(lvl);render(lvl);
+    return;
+  }
+  if(isStuck){setFeedback('Press Clear to restart.',true);return;}
+  if(hit===currentNode){setFeedback("You're already here!",true);return;}
+
+  const adj=getAdj(lvl);
+  if(!adj[currentNode].includes(hit)){
+    setFeedback(`No edge between ${nodeName(currentNode)} and ${nodeName(hit)}!`,true);return;
+  }
+  const key=edgeKey(currentNode,hit);
+  if(usedEdges.has(key)){
+    setFeedback(`${nodeName(Math.min(currentNode,hit))}↔${nodeName(Math.max(currentNode,hit))} already used! ✗`,true);return;
+  }
+
+  usedEdges.add(key);visitedNodes.push(hit);currentNode=hit;
+  setFeedback('');
+  document.getElementById('game-hint').textContent=`On ${nodeName(hit)} — tap a connected node`;
+  updateCounter(lvl);render(lvl);
+
+  if(isDone(lvl)){
+    gameOver=true;setStars(3);earnedStars[currentIdx]=3;
+    if(unlockedUpTo===currentIdx&&currentIdx<N-1)unlockedUpTo=currentIdx+1;
+    setTimeout(()=>showOverlay(3),350);
+    return;
+  }
+
+  const canContinue=adj[hit].some(nb=>!usedEdges.has(edgeKey(hit,nb)));
+  if(!canContinue){
+    isStuck=true;
+    setFeedback(`Stuck on ${nodeName(hit)}! Press Clear to try again.`,true);
+  }
+}
+
+const gc=document.getElementById('game-canvas');
+gc.addEventListener('touchend',handleTap,{passive:false});
+gc.addEventListener('click',handleTap);
+
+window.addEventListener('resize',()=>{if(document.getElementById('screen-game').style.display!=='none'){setupCanvas();render(levels[currentIdx]);}});
+
+buildHome();
+</script>
+</body>
+</html>
