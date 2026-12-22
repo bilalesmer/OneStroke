@@ -42,6 +42,7 @@ jobs:
           name: android
           path: |
             shots/
+            android/app/build/reports/lint-results-debug.html
             android/app/build/outputs/**/*.apk
             android/app/build/outputs/**/*.aab
 
