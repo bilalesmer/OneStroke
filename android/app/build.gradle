@@ -22,12 +22,6 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    lint {
-        // Lint's text and XML writers crash on this project (IndexOutOfBounds); the checks still run and still fail the build
-        textReport = false
-        xmlReport = false
-        htmlReport = true
-    }
     // Upload key: create android/keystore.properties (never committed) to get a signed release
     def keyFile = rootProject.file('keystore.properties')
     if (keyFile.exists()) {
