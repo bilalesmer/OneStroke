@@ -141,15 +141,7 @@ function pyramid(rows,gx,gy,top){
 // Every shape must be drawable in one stroke: at most 2 nodes with an odd number of edges.
 // Names are the save keys, so renaming a level drops its saved stars.
 const levels=[
-  {name:"Line",hint:"Press on A and drag to B",
-   nodes:[[80,155],[340,155]],edges:[[0,1]]},
-  {name:"Triangle",hint:"Draw it all without lifting your finger",
-   nodes:[[210,45],[75,255],[345,255]],edges:pEdges(3)},
-  {name:"Square",hint:"Visit all 4 edges exactly once",
-   nodes:[[105,75],[315,75],[315,235],[105,235]],edges:pEdges(4)},
-  {name:"Pentagon",nodes:pNodes(210,158,118,5),edges:pEdges(5)},
-  {name:"Hexagon",nodes:pNodes(210,158,112,6),edges:pEdges(6)},
-  {name:"Kite",nodes:[[210,25],[110,120],[210,285],[310,120]],edges:walk("BADCBD")},
+  {name:"Kite",hint:"Start from B or D and don't lift your finger",nodes:[[210,25],[110,120],[210,285],[310,120]],edges:walk("BADCBD")},
   {name:"Domino",nodes:[[70,80],[210,80],[350,80],[70,230],[210,230],[350,230]],edges:walk("BADEBCFE")},
   {name:"Bow Tie",nodes:[[80,60],[80,250],[210,155],[340,60],[340,250]],edges:walk("CABCDEC")},
   {name:"Envelope",nodes:[[70,60],[350,60],[350,250],[70,250],[210,160]],edges:walk("ABCDAEB")},
@@ -207,7 +199,7 @@ const levels=[
 ];
 
 // Early levels name the starting dots; later ones only say what to look for
-const HELPED_LEVELS=20;
+const HELPED_LEVELS=15;
 levels.forEach((lvl,i)=>{
   if(lvl.hint)return;
   const odd=getAdj(lvl).flatMap((nbs,n)=>nbs.length%2?[nodeName(n)]:[]);
