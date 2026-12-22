@@ -2,108 +2,123 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#1D9E75">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="OneStroke">
 <title>OneStroke</title>
 <link rel="manifest" href="manifest.json">
 <style>
+:root{--bg:#0B1020;--panel:#141B31;--line:#26304F;--text:#F1F4FF;--muted:#98A3C7;--accent:#2EE6B0;--gold:#FFC94D;--warn:#FF8A9B;}
 *{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f8f6;color:#1a1a1a;min-height:100vh;}
-#app{max-width:440px;margin:0 auto;padding:0;}
+html{background:var(--bg);}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+button{font-family:inherit;cursor:pointer;color:inherit;}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+#app{max-width:480px;margin:0 auto;}
+.icon-btn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;flex:none;}
+.icon-btn:active{transform:scale(0.94);}
+.icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.sound-btn .waves{display:block;}
+.sound-btn .cross{display:none;}
+.muted .sound-btn{color:var(--muted);}
+.muted .sound-btn .waves{display:none;}
+.muted .sound-btn .cross{display:block;}
+.star{color:#3A456B;}
+.star.on{color:var(--gold);}
 
 /* HOME */
-#screen-home{padding:1.25rem;}
-.home-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1rem;}
-.home-title{font-size:22px;font-weight:600;letter-spacing:3px;color:#1a1a1a;}
-.home-score{font-size:13px;color:#888;}
-.home-progress{height:3px;background:#e8e8e4;border-radius:2px;margin-bottom:1.25rem;overflow:hidden;}
-.home-progress-fill{height:100%;background:#1D9E75;border-radius:2px;transition:width 0.4s ease;}
-.levels-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
-.level-card{border-radius:14px;border:1px solid #e8e8e4;background:#fff;padding:12px;cursor:pointer;transition:background 0.15s,transform 0.1s;position:relative;overflow:hidden;}
-.level-card:active{transform:scale(0.97);}
-.level-card.unlocked:hover{background:#f5f5f2;}
-.level-card.locked{cursor:default;opacity:0.4;}
-.level-card.completed{border-color:rgba(29,158,117,0.4);background:#f8fffc;}
-.card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
-.card-num{font-size:10px;letter-spacing:1.5px;color:#999;font-weight:600;}
-.card-stars{font-size:11px;}
-.card-preview{width:100%;height:80px;display:block;}
-.card-name{font-size:13px;font-weight:600;color:#1a1a1a;margin-top:8px;}
-.lock-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(248,248,246,0.6);}
-.lock-icon{width:22px;height:22px;opacity:0.35;}
+#screen-home{padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));}
+.home-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
+.home-title{font-size:26px;font-weight:800;letter-spacing:-0.5px;}
+.home-score{font-size:14px;color:var(--muted);margin-top:2px;}
+.home-score b{color:var(--gold);font-weight:700;}
+.home-progress{height:6px;background:var(--panel);border-radius:3px;margin-bottom:18px;overflow:hidden;}
+.home-progress-fill{height:100%;background:var(--accent);border-radius:3px;}
+.levels-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.level-card{display:block;width:100%;text-align:left;border-radius:18px;border:1px solid var(--line);background:var(--panel);padding:12px 14px 14px;position:relative;}
+.level-card:active:not(:disabled){transform:scale(0.97);}
+.level-card:disabled{cursor:default;background:transparent;}
+.level-card:disabled .card-preview,.level-card:disabled .card-name{opacity:0.35;}
+.level-card.next{border-color:var(--accent);box-shadow:0 0 24px rgba(46,230,176,0.18);}
+.card-top{display:flex;align-items:center;justify-content:space-between;height:18px;margin-bottom:8px;}
+.card-num{font-size:14px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;}
+.card-stars{font-size:14px;letter-spacing:1px;}
+.card-preview{width:100%;height:96px;display:block;}
+.card-name{font-size:15px;font-weight:600;margin-top:8px;}
+.lock-icon{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2;}
 
 /* GAME */
-#screen-game{display:none;padding:1rem;}
-.game-topbar{display:flex;align-items:center;gap:10px;margin-bottom:.75rem;}
-.back-btn{font-size:14px;color:#888;cursor:pointer;padding:4px 0;border:none;background:none;font-family:inherit;}
-.back-btn:active{color:#1a1a1a;}
-.game-gtitle{font-size:12px;font-weight:600;letter-spacing:2px;color:#aaa;}
-.game-level{font-size:18px;font-weight:600;color:#1a1a1a;text-align:center;margin-bottom:3px;}
-.game-hint{font-size:12px;color:#888;text-align:center;margin-bottom:10px;min-height:16px;}
-.game-stars{display:flex;justify-content:center;gap:8px;margin-bottom:10px;}
-.star{font-size:22px;transition:transform 0.25s;display:inline-block;}
-.canvas-wrap{position:relative;border-radius:14px;border:1px solid #e8e8e4;overflow:hidden;background:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.game-canvas{display:block;width:100%;touch-action:none;}
-.feedback{text-align:center;margin-top:10px;font-size:13px;font-weight:600;min-height:18px;}
-.edge-counter{text-align:center;font-size:12px;color:#999;margin-top:4px;min-height:16px;}
+#screen-game{display:none;flex-direction:column;height:100vh;height:100dvh;max-height:920px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));touch-action:none;}
+.game-topbar{display:flex;align-items:center;gap:10px;}
+.game-title{flex:1;text-align:center;min-width:0;}
+.game-level{font-size:19px;font-weight:700;}
+.game-stars{font-size:19px;letter-spacing:3px;line-height:1.3;}
+.game-hint{font-size:15px;color:var(--muted);text-align:center;margin:6px 8px;height:40px;line-height:20px;display:flex;align-items:center;justify-content:center;} /* fixed height: the canvas must not move mid-stroke */
+.game-hint.warn{color:var(--warn);}
+.canvas-wrap{position:relative;flex:1;min-height:0;border-radius:24px;border:1px solid var(--line);overflow:hidden;background:radial-gradient(circle at 50% 45%,#18213F 0%,#0E1428 75%);}
+.game-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;}
+.game-progress{display:flex;align-items:center;gap:12px;margin:14px 4px 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;}
+.game-bar{flex:1;height:6px;border-radius:3px;background:var(--panel);overflow:hidden;}
+.game-bar-fill{height:100%;width:0;border-radius:3px;background:var(--accent);transition:width 0.15s;}
 
-/* OVERLAY */
-.overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,0.5);border-radius:14px;align-items:center;justify-content:center;z-index:10;}
+/* RESULT */
+.overlay{display:none;position:fixed;z-index:10;inset:0;background:rgba(8,12,26,0.78);align-items:center;justify-content:center;padding:16px;}
 .overlay.show{display:flex;}
-.result-card{background:#fff;border-radius:18px;padding:26px 22px;width:300px;text-align:center;}
-.r-title{font-size:16px;font-weight:600;margin-bottom:12px;color:#1a1a1a;}
-.r-stars-txt{font-size:34px;margin-bottom:6px;}
-.r-msg{font-size:13px;color:#888;margin-bottom:18px;}
-.result-card hr{border:none;border-top:1px solid #f0f0ec;margin-bottom:14px;}
-.btn-next-lvl{width:100%;padding:13px;background:rgba(29,158,117,0.12);color:#0F6E56;border:1px solid rgba(29,158,117,0.35);border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px;font-family:inherit;}
-.btn-home-ret{width:100%;padding:12px;background:#f8f8f6;color:#444;border:1px solid #e8e8e4;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:10px;font-family:inherit;}
-.btn-retry-o{width:100%;padding:12px;background:#f8f8f6;color:#444;border:1px solid #e8e8e4;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;}
-.btn-next-lvl:active,.btn-home-ret:active,.btn-retry-o:active{opacity:0.75;}
+.result-card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:26px 22px 22px;width:100%;max-width:310px;text-align:center;}
+.r-title{font-size:18px;font-weight:700;}
+.r-stars{font-size:44px;letter-spacing:6px;line-height:1.4;}
+.r-msg{font-size:15px;color:var(--muted);margin-bottom:20px;}
+.result-card button{width:100%;padding:14px;border-radius:14px;font-size:16px;font-weight:600;border:1px solid var(--line);background:transparent;}
+.result-card button+button{margin-top:10px;}
+.result-card .primary{background:var(--accent);border-color:var(--accent);color:#06231B;font-weight:700;}
+.result-card button:active{opacity:0.75;}
+@media (max-height:480px){.r-stars{font-size:28px;}.r-msg{margin-bottom:10px;}.result-card{padding:12px 18px;}.result-card button{padding:9px;}.result-card button+button{margin-top:6px;}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="screen-home">
     <div class="home-header">
-      <div class="home-title">ONESTROKE</div>
-      <div class="home-score">⭐ <span id="home-score">0</span></div>
+      <div>
+        <h1 class="home-title">OneStroke</h1>
+        <div class="home-score"><b>★ <span id="home-score">0</span></b> · <span id="home-count"></span></div>
+      </div>
+      <button class="icon-btn sound-btn"></button>
     </div>
-    <div class="home-progress"><div class="home-progress-fill" id="home-progress" style="width:0%"></div></div>
+    <div class="home-progress"><div class="home-progress-fill" id="home-progress"></div></div>
     <div class="levels-grid" id="levels-grid"></div>
   </div>
 
   <div id="screen-game">
     <div class="game-topbar">
-      <button class="back-btn" id="back-btn">← Back</button>
-      <div class="game-gtitle">ONESTROKE</div>
+      <button class="icon-btn" id="back-btn"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="game-title">
+        <div class="game-level" id="game-level-name"></div>
+        <div class="game-stars" id="game-stars"></div>
+      </div>
+      <button class="icon-btn sound-btn"></button>
     </div>
-    <div class="game-level" id="game-level-name"></div>
-    <div class="game-hint" id="game-hint"></div>
-    <div class="game-stars">
-      <span class="star" id="s1">☆</span>
-      <span class="star" id="s2">☆</span>
-      <span class="star" id="s3">☆</span>
-    </div>
+    <div class="game-hint" id="game-hint" role="status"></div>
     <div class="canvas-wrap">
       <canvas class="game-canvas" id="game-canvas"></canvas>
       <div class="overlay" id="overlay">
         <div class="result-card">
           <div class="r-title" id="r-title"></div>
-          <div class="r-stars-txt" id="r-stars-overlay"></div>
+          <div class="r-stars" id="r-stars"></div>
           <div class="r-msg" id="r-msg"></div>
-          <hr>
-          <button class="btn-next-lvl" id="btn-next-lvl"></button>
-          <button class="btn-home-ret" id="btn-home-ret">Back to Home</button>
-          <button class="btn-retry-o" id="btn-retry-o">Try Again 🔄</button>
+          <button class="primary" id="btn-next-lvl"></button>
+          <button id="btn-retry-o"></button>
+          <button id="btn-home-ret"></button>
         </div>
       </div>
     </div>
-    <div class="feedback" id="feedback"></div>
-    <div class="edge-counter" id="edge-counter"></div>
+    <div class="game-progress">
+      <div class="game-bar"><div class="game-bar-fill" id="game-bar-fill"></div></div>
+      <span id="edge-counter"></span>
+    </div>
   </div>
 </div>
 
@@ -114,8 +129,6 @@ function pNodes(cx,cy,r,n,sa){
 }
 function pEdges(n){return Array.from({length:n},(_,i)=>([i,(i+1)%n]));}
 
-// Canvas logical size
-const LW=420, LH=310;
 
 // "ABCA" -> edges A-B, B-C, C-A. Space-separated strokes are joined into one list.
 function walk(str){
@@ -141,7 +154,7 @@ function pyramid(rows,gx,gy,top){
 // Every shape must be drawable in one stroke: at most 2 nodes with an odd number of edges.
 // Names are the save keys, so renaming a level drops its saved stars.
 const levels=[
-  {name:"Kite",hint:"Start from B or D and don't lift your finger",nodes:[[210,25],[110,120],[210,285],[310,120]],edges:walk("BADCBD")},
+  {name:"Kite",nodes:[[210,25],[110,120],[210,285],[310,120]],edges:walk("BADCBD")},
   {name:"Domino",nodes:[[70,80],[210,80],[350,80],[70,230],[210,230],[350,230]],edges:walk("BADEBCFE")},
   {name:"Bow Tie",nodes:[[80,60],[80,250],[210,155],[340,60],[340,250]],edges:walk("CABCDEC")},
   {name:"Envelope",nodes:[[70,60],[350,60],[350,250],[70,250],[210,160]],edges:walk("ABCDAEB")},
@@ -198,27 +211,67 @@ const levels=[
   {name:"Snowflake",...web(6,155,135,68)},
 ];
 
-// Early levels name the starting dots; later ones only say what to look for
-const HELPED_LEVELS=15;
-levels.forEach((lvl,i)=>{
-  if(lvl.hint)return;
-  const odd=getAdj(lvl).flatMap((nbs,n)=>nbs.length%2?[nodeName(n)]:[]);
-  lvl.hint=!odd.length?'You can start from any dot'
-    :i<HELPED_LEVELS?`Start from ${odd[0]} or ${odd[1]}`
-    :'Start from a dot with an odd number of lines';
-});
+// Turkish on Turkish phones, English everywhere else
+const TR=(navigator.language||'').toLowerCase().startsWith('tr');
+document.documentElement.lang=TR?'tr':'en';
+const TR_NAMES={
+  'Kite':'Uçurtma','Domino':'Domino','Bow Tie':'Papyon','Envelope':'Zarf','Pine Tree':'Çam Ağacı','Hourglass':'Kum Saati',
+  'Star':'Yıldız','Diamond House':'Çatılı Ev','Fish':'Balık','Sailboat':'Yelkenli','Arrow':'Ok','Crown':'Taç','Pyramid':'Piramit',
+  'Hexagon Triangle':'Altıgende Üçgen','House':'Ev','Heart':'Kalp','Double Triangle':'Çift Üçgen','Pentagon Star':'Beşgen Yıldız',
+  'Bridge':'Köprü','Tower':'Kule','Rocket':'Roket','Cat':'Kedi','Windmill':'Yel Değirmeni','Candy':'Şeker','Eight Star':'Sekizli Yıldız',
+  'Chain':'Zincir','Necklace':'Kolye','Diamond':'Elmas','Butterfly':'Kelebek','Window':'Pencere','Square in Square':'Kare İçinde Kare',
+  'Prism':'Prizma','Six Star':'Altılı Yıldız','Seven Weave':'Yedili Örgü','Octo Weave':'Sekizli Örgü','Hexagram':'Altı Köşeli Yıldız',
+  'Big Pyramid':'Büyük Piramit','Web':'Örümcek Ağı','Seven Knot':'Yedili Düğüm','Snowflake':'Kar Tanesi'};
+const T=TR?{
+  first:'Yanıp sönen noktadan başla, parmağını kaldırma',
+  flashing:'Yanıp sönen noktalardan birinden başla',
+  any:'İstediğin noktadan başlayabilirsin',
+  odd:'Tek sayıda çizgisi olan bir noktadan başla',
+  onDot:'Bir noktaya basıp sürükle',
+  lifted:'Parmağını kaldırdın, baştan başla',
+  dead:'Çıkmaz yol! Geri kay ya da baştan başla',
+  msgs:['','Bitirdin!','Çok iyi!','İlk denemede, mükemmel!'],
+  next:'Sonraki bölüm',finish:'Bölümlere dön',retry:'Tekrar oyna',home:'Bölümler',
+  back:'Geri',sound:'Ses',levels:(a,b)=>`${a} / ${b} bölüm`
+}:{
+  first:"Start on a flashing dot and don't lift your finger",
+  flashing:'Start on one of the flashing dots',
+  any:'You can start from any dot',
+  odd:'Start from a dot with an odd number of lines',
+  onDot:'Press on a dot and drag',
+  lifted:'You lifted your finger, start again',
+  dead:'Dead end! Slide back or start again',
+  msgs:['','You did it!','Great job!','First try, perfect!'],
+  next:'Next level',finish:'Back to levels',retry:'Play again',home:'Levels',
+  back:'Back',sound:'Sound',levels:(a,b)=>`${a} / ${b} levels`
+};
 
+const $=id=>document.getElementById(id);
 const N=levels.length;
-let unlockedUpTo=0;
-let earnedStars=new Array(N).fill(0);
-let currentIdx=0;
-let visitedNodes=[],usedEdges=new Set(),currentNode=-1,gameOver=false,drawing=false,pointer=null;
+const HELPED_LEVELS=15; // early levels flash the starting dots; later ones only say what to look for
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+let unlockedUpTo=0,earnedStars=new Array(N).fill(0),currentIdx=0;
+let visitedNodes=[],usedEdges=new Set(),currentNode=-1,gameOver=false,drawing=false,pointer=null;
+let attempts=0,resultTimer=0;
+
+function levelName(i){return TR&&TR_NAMES[levels[i].name]||levels[i].name;}
+function edgeKey(a,b){return Math.min(a,b)+'-'+Math.max(a,b);}
+function getAdj(lvl){
+  const adj=Array.from({length:lvl.nodes.length},()=>[]);
+  lvl.edges.forEach(([a,b])=>{adj[a].push(b);adj[b].push(a);});
+  return adj;
+}
+function oddNodes(lvl){return getAdj(lvl).flatMap((nbs,i)=>nbs.length%2?[i]:[]);}
+function isDone(lvl){return usedEdges.size===lvl.edges.length;}
+
+/* ---------- Saving ---------- */
 // Stars are saved per level name; private mode or blocked storage just means no saving
-const SAVE_KEY='onestroke-stars';
+const SAVE_KEY='onestroke-stars',MUTE_KEY='onestroke-muted';
+function readStore(key){try{return JSON.parse(localStorage.getItem(key));}catch(e){return null;}}
+function writeStore(key,val){try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}}
 function loadProgress(){
-  let saved=null;
-  try{saved=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
+  const saved=readStore(SAVE_KEY);
   if(!saved||typeof saved!=='object')return;
   earnedStars=levels.map(l=>[1,2,3].includes(saved[l.name])?saved[l.name]:0);
   const firstOpen=earnedStars.indexOf(0);
@@ -227,221 +280,232 @@ function loadProgress(){
 function saveProgress(){
   const stars={};
   levels.forEach((l,i)=>{if(earnedStars[i])stars[l.name]=earnedStars[i];});
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify(stars));}catch(e){}
+  writeStore(SAVE_KEY,stars);
 }
 
-function edgeKey(a,b){return Math.min(a,b)+'-'+Math.max(a,b);}
-function getAdj(lvl){
-  const adj=Array.from({length:lvl.nodes.length},()=>[]);
-  lvl.edges.forEach(([a,b])=>{adj[a].push(b);adj[b].push(a);});
-  return adj;
+/* ---------- Sound and vibration ---------- */
+let muted=readStore(MUTE_KEY)===true,audio=null;
+function wakeAudio(){
+  if(muted)return;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audio)audio=new AC();
+  if(audio.state!=='running')audio.resume().catch(()=>{});
 }
-function nodeName(i){return String.fromCharCode(65+i);}
-function isDone(lvl){return usedEdges.size===lvl.edges.length;}
-function updateCounter(lvl){
-  document.getElementById('edge-counter').textContent=`Edges: ${usedEdges.size} / ${lvl.edges.length}`;
+function note(freq,delay=0,dur=0.18,vol=0.12,type='sine'){
+  if(muted||!audio||audio.state!=='running')return;
+  const t=audio.currentTime+delay,osc=audio.createOscillator(),gain=audio.createGain();
+  osc.type=type;osc.frequency.value=freq;
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(vol,t+0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t);osc.stop(t+dur+0.02);
+}
+function pentatonic(step){return 262*Math.pow(2,Math.floor(step/5)+[0,2,4,7,9][step%5]/12);}
+// The tune climbs as the shape fills up
+function playStep(lvl){note(pentatonic(Math.round(usedEdges.size/lvl.edges.length*12)));}
+function playWin(){[0,2,4,5,7,10].forEach((s,i)=>note(pentatonic(s+3),i*0.08,0.4,0.1,'triangle'));}
+function playFail(){note(196,0,0.16,0.09,'triangle');note(147,0.1,0.24,0.09,'triangle');}
+function buzz(pattern){if(!muted&&navigator.vibrate)navigator.vibrate(pattern);}
+function showMuted(){
+  document.body.classList.toggle('muted',muted);
+  document.querySelectorAll('.sound-btn').forEach(b=>b.setAttribute('aria-pressed',String(!muted)));
 }
 
-// Canvas scale
-let canvasScale=1;
+/* ---------- Drawing ---------- */
+const gc=$('game-canvas'),ctx=gc.getContext('2d');
+let view={w:0,h:0,dpr:1,s:1,ox:0,oy:0},sparks=[],frameId=0,flashUntil=0;
+
+function fitShape(lvl,w,h,pad,maxScale){
+  const xs=lvl.nodes.map(n=>n[0]),ys=lvl.nodes.map(n=>n[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const s=Math.min((w-pad*2)/(x1-x0||1),(h-pad*2)/(y1-y0||1),maxScale);
+  return{s,ox:w/2-(x0+x1)/2*s,oy:h/2-(y0+y1)/2*s};
+}
 function setupCanvas(){
-  const gc=document.getElementById('game-canvas');
-  const wrap=gc.parentElement;
-  const w=wrap.clientWidth||360;
-  canvasScale=w/LW;
-  const px=canvasScale*(window.devicePixelRatio||1);
-  gc.width=Math.round(LW*px);
-  gc.height=Math.round(LH*px);
-  gc.getContext('2d').setTransform(px,0,0,px,0,0);
-  gc.style.width=w+'px';
-  gc.style.height=(LH*canvasScale)+'px';
+  const w=gc.clientWidth,h=gc.clientHeight,dpr=window.devicePixelRatio||1;
+  gc.width=Math.round(w*dpr);gc.height=Math.round(h*dpr);
+  view={w,h,dpr,...fitShape(levels[currentIdx],w,h,34,1.6)};
+}
+function toView([x,y]){return[x*view.s+view.ox,y*view.s+view.oy];}
+
+function line(a,b,color,width){
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+}
+function dot([x,y],r,color){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
+// The stroke shifts from green to violet as it nears the end
+function strokeColor(step,total,alpha=1){return`hsla(${160+125*step/total},90%,66%,${alpha})`;}
+function glowLine(a,b,color){
+  line(a,b,color(0.10),20);line(a,b,color(0.20),12);line(a,b,color(1),5);
 }
 
-function render(lvl){
-  const gc=document.getElementById('game-canvas');
-  const ctx=gc.getContext('2d');
-  ctx.clearRect(0,0,LW,LH);
-  const adj=getAdj(lvl);
+function render(now=performance.now()){
+  const lvl=levels[currentIdx],pts=lvl.nodes.map(toView),adj=getAdj(lvl),total=lvl.edges.length;
+  ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
+  ctx.clearRect(0,0,view.w,view.h);
+  ctx.lineCap='round';
 
-  // Edges
+  const canReach=i=>drawing&&adj[currentNode].includes(i)&&!usedEdges.has(edgeKey(currentNode,i));
   lvl.edges.forEach(([a,b])=>{
-    const key=edgeKey(a,b),used=usedEdges.has(key);
-    const[ax,ay]=lvl.nodes[a],[bx,by]=lvl.nodes[b];
-    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
-    ctx.strokeStyle=used?'#1D9E75':'rgba(120,120,120,0.25)';
-    ctx.lineWidth=used?3.5:2;ctx.stroke();
+    if(usedEdges.has(edgeKey(a,b)))return;
+    const open=(a===currentNode&&canReach(b))||(b===currentNode&&canReach(a));
+    line(pts[a],pts[b],open?'#8491C4':'#46527F',open?4:3);
   });
 
-  // Highlight reachable
-  if(currentNode!==-1&&!gameOver){
-    adj[currentNode].forEach(nb=>{
-      if(!usedEdges.has(edgeKey(currentNode,nb))){
-        const[ax,ay]=lvl.nodes[currentNode],[bx,by]=lvl.nodes[nb];
-        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
-        ctx.strokeStyle='rgba(29,158,117,0.25)';ctx.lineWidth=8;
-        ctx.setLineDash([8,5]);ctx.stroke();ctx.setLineDash([]);
-      }
-    });
+  for(let i=1;i<visitedNodes.length;i++)
+    glowLine(pts[visitedNodes[i-1]],pts[visitedNodes[i]],al=>strokeColor(i-1,total,al));
+  if(drawing&&pointer&&!gameOver)
+    glowLine(pts[currentNode],toView(pointer),al=>strokeColor(usedEdges.size,total,al*0.7));
+
+  const starts=!drawing&&!gameOver&&currentIdx<HELPED_LEVELS?oddNodes(lvl):[];
+  pts.forEach((p,i)=>{
+    const seen=visitedNodes.lastIndexOf(i);
+    if(i===currentNode&&!gameOver){
+      const c=strokeColor(usedEdges.size,total,0.25);
+      dot(p,20,c);dot(p,11,'#fff');
+    }else if(seen!==-1){
+      dot(p,8,strokeColor(Math.max(0,seen-1),total));dot(p,3.5,'#fff');
+    }else{
+      if(starts.includes(i)){
+        const k=REDUCED?0.6:(Math.sin(now/260)+1)/2;
+        dot(p,13+8*k,`rgba(46,230,176,${0.35-0.2*k})`);dot(p,9,'#2EE6B0');
+      }else dot(p,8,canReach(i)?'#C3CCF2':'#6E7BAE');
+    }
+  });
+
+  if(now<flashUntil){
+    ctx.fillStyle=`rgba(255,255,255,${(flashUntil-now)/350*0.18})`;
+    ctx.fillRect(0,0,view.w,view.h);
   }
+  sparks=sparks.filter(s=>now<s.end);
+  sparks.forEach(s=>{
+    const t=(now-s.start)/1000,left=(s.end-now)/(s.end-s.start);
+    ctx.globalAlpha=Math.max(0,Math.min(1,left*1.5));
+    dot([s.x+s.vx*t,s.y+s.vy*t+(s.g*t*t)/2],s.r*(0.4+0.6*left),s.color);
+  });
+  ctx.globalAlpha=1;
 
-  // Line from the current node to the finger
-  if(drawing&&pointer&&!gameOver){
-    const[ax,ay]=lvl.nodes[currentNode];
-    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(pointer[0],pointer[1]);
-    ctx.strokeStyle='rgba(29,158,117,0.55)';ctx.lineWidth=3.5;ctx.lineCap='round';ctx.stroke();ctx.lineCap='butt';
+  // Keep animating only while something on screen moves
+  if(!REDUCED&&(starts.length||sparks.length||now<flashUntil))requestRender();
+}
+function requestRender(){
+  if(frameId)return;
+  frameId=requestAnimationFrame(now=>{frameId=0;if(gc.clientWidth)render(now);});
+}
+function burst([x,y],count,speed,life,g,color){
+  if(REDUCED)return;
+  const start=performance.now();
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2,v=speed*(0.35+Math.random()*0.65);
+    sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g,r:2+Math.random()*2.5,start,end:start+life*(0.6+Math.random()*0.4),color:color()});
   }
-
-  // Nodes
-  lvl.nodes.forEach(([x,y],i)=>{
-    const isCurrent=i===currentNode;
-    const isReachable=currentNode!==-1&&!gameOver&&adj[currentNode].includes(i)&&!usedEdges.has(edgeKey(currentNode,i));
-    const isVisited=visitedNodes.includes(i);
-    ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);
-    if(isCurrent)ctx.fillStyle='#1D9E75';
-    else if(isReachable)ctx.fillStyle='rgba(29,158,117,0.18)';
-    else if(isVisited)ctx.fillStyle='rgba(29,158,117,0.08)';
-    else ctx.fillStyle='rgba(210,210,210,0.7)';
-    ctx.fill();
-    ctx.strokeStyle=isCurrent?'#0F6E56':isReachable?'rgba(29,158,117,0.6)':'rgba(29,158,117,0.25)';
-    ctx.lineWidth=isCurrent?2.5:1.5;ctx.stroke();
-    ctx.fillStyle=isCurrent?'#fff':'#444';
-    ctx.font='600 11px -apple-system,sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(nodeName(i),x,y);
-  });
 }
 
-function setFeedback(msg,isError){
-  const el=document.getElementById('feedback');
-  el.textContent=msg;
-  el.style.color=isError?'#E24B4A':'#E07020';
+function drawPreview(canvas,lvl,state){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1,c=canvas.getContext('2d');
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  c.scale(dpr,dpr);
+  const f=fitShape(lvl,w,h,8,1),p=lvl.nodes.map(([x,y])=>[x*f.s+f.ox,y*f.s+f.oy]);
+  const color=state==='done'?'#2EE6B0':state==='next'?'#F1F4FF':'#98A3C7';
+  c.strokeStyle=c.fillStyle=color;c.lineWidth=2;c.lineCap='round';
+  c.beginPath();lvl.edges.forEach(([a,b])=>{c.moveTo(...p[a]);c.lineTo(...p[b]);});c.stroke();
+  p.forEach(([x,y])=>{c.beginPath();c.arc(x,y,3.2,0,Math.PI*2);c.fill();});
 }
-function setStars(n){
-  ['s1','s2','s3'].forEach((id,i)=>{
-    const el=document.getElementById(id);
-    el.textContent=i<n?'⭐':'☆';
-    el.style.transform=i<n?'scale(1.2)':'scale(1)';
-  });
-}
-function resetGameState(){
-  visitedNodes=[];usedEdges=new Set();currentNode=-1;gameOver=false;drawing=false;pointer=null;
-}
-function totalScore(){return earnedStars.reduce((a,b)=>a+b,0);}
-function completedCount(){return earnedStars.filter(s=>s>0).length;}
 
-function drawPreview(canvas,lvl){
-  const ctx=canvas.getContext('2d');
-  const cw=canvas.width,ch=canvas.height;
-  ctx.clearRect(0,0,cw,ch);
-  const ns=lvl.nodes;
-  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
-  ns.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
-  const pad=10,sc=Math.min((cw-pad*2)/(x1-x0||1),(ch-pad*2)/(y1-y0||1));
-  const ox=(cw-(x1-x0)*sc)/2-x0*sc,oy=(ch-(y1-y0)*sc)/2-y0*sc;
-  const tx=x=>x*sc+ox,ty=y=>y*sc+oy;
-  ctx.strokeStyle='rgba(40,40,40,0.8)';
-  ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';
-  lvl.edges.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(tx(ns[a][0]),ty(ns[a][1]));ctx.lineTo(tx(ns[b][0]),ty(ns[b][1]));ctx.stroke();});
-  ctx.fillStyle='rgba(29,158,117,0.6)';
-  ns.forEach(([x,y])=>{ctx.beginPath();ctx.arc(tx(x),ty(y),4,0,Math.PI*2);ctx.fill();});
+/* ---------- Screens ---------- */
+function starsHtml(n){return[1,2,3].map(i=>`<span class="star${i<=n?' on':''}">★</span>`).join('');}
+function setHint(msg,warn){const el=$('game-hint');el.textContent=msg;el.classList.toggle('warn',!!warn);}
+function levelHint(i){
+  if(i===0)return T.first;
+  return!oddNodes(levels[i]).length?T.any:i<HELPED_LEVELS?T.flashing:T.odd;
 }
+function updateCounter(lvl){
+  $('edge-counter').textContent=`${usedEdges.size} / ${lvl.edges.length}`;
+  $('game-bar-fill').style.width=usedEdges.size/lvl.edges.length*100+'%';
+}
+// First try 3 stars, second or third 2, after that 1. A try counts once a line was drawn.
+function starsNow(){return attempts===0?3:attempts<=2?2:1;}
 
 function buildHome(){
-  const grid=document.getElementById('levels-grid');grid.innerHTML='';
-  document.getElementById('home-score').textContent=totalScore();
-  document.getElementById('home-progress').style.width=(completedCount()/N*100)+'%';
+  const grid=$('levels-grid'),done=earnedStars.filter(s=>s>0).length;
+  grid.innerHTML='';
+  $('home-score').textContent=earnedStars.reduce((a,b)=>a+b,0);
+  $('home-count').textContent=T.levels(done,N);
+  $('home-progress').style.width=done/N*100+'%';
   levels.forEach((lvl,i)=>{
-    const stars=earnedStars[i],isUnlocked=i<=unlockedUpTo,isCompleted=stars>0;
-    const card=document.createElement('div');
-    card.className='level-card'+(isUnlocked?' unlocked':'  locked')+(isCompleted?' completed':'');
-    const top=document.createElement('div');top.className='card-top';
-    top.innerHTML=`<span class="card-num">LEVEL ${i+1}</span><span class="card-stars">${isCompleted?'⭐'.repeat(stars)+'☆'.repeat(3-stars):'☆☆☆'}</span>`;
-    const cv=document.createElement('canvas');cv.className='card-preview';
-    cv.width=180;cv.height=80;
-    const nm=document.createElement('div');nm.className='card-name';nm.textContent=lvl.name;
-    card.appendChild(top);card.appendChild(cv);card.appendChild(nm);
-    if(!isUnlocked){
-      const ld=document.createElement('div');ld.className='lock-overlay';
-      ld.innerHTML=`<svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
-      card.appendChild(ld);
-    }
-    if(isUnlocked)card.addEventListener('click',()=>startLevel(i));
+    const stars=earnedStars[i],open=i<=unlockedUpTo,state=stars?'done':open?'next':'locked';
+    const card=document.createElement('button');
+    card.className='level-card '+state;card.disabled=!open;
+    card.innerHTML=`<div class="card-top"><span class="card-num">${i+1}</span>${open?`<span class="card-stars">${starsHtml(stars)}</span>`
+      :'<svg class="lock-icon" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'}</div>
+      <canvas class="card-preview"></canvas><div class="card-name">${levelName(i)}</div>`;
+    card.onclick=()=>startLevel(i);
     grid.appendChild(card);
-    requestAnimationFrame(()=>drawPreview(cv,lvl));
+    drawPreview(card.querySelector('canvas'),lvl,state);
   });
 }
+function showCard(i){$('levels-grid').children[i].scrollIntoView({block:'center'});}
 
-function showCard(i){document.getElementById('levels-grid').children[i].scrollIntoView({block:'center'});}
-
+function resetStroke(){
+  visitedNodes=[];usedEdges=new Set();currentNode=-1;drawing=false;pointer=null;
+  updateCounter(levels[currentIdx]);
+}
 function startLevel(idx){
-  currentIdx=idx;resetGameState();
-  document.getElementById('screen-home').style.display='none';
-  document.getElementById('screen-game').style.display='block';
-  document.getElementById('game-level-name').textContent=levels[idx].name;
-  document.getElementById('game-hint').textContent=levels[idx].hint;
-  document.getElementById('feedback').textContent='';
-  document.getElementById('edge-counter').textContent=`Edges: 0 / ${levels[idx].edges.length}`;
-  document.getElementById('overlay').classList.remove('show');
-  setStars(0);
+  wakeAudio();
+  clearTimeout(resultTimer);
+  currentIdx=idx;attempts=0;gameOver=false;sparks=[];flashUntil=0;
+  $('screen-home').style.display='none';
+  $('screen-game').style.display='flex';
+  $('overlay').classList.remove('show');
+  $('game-level-name').textContent=`${idx+1}. ${levelName(idx)}`;
+  $('game-stars').innerHTML=starsHtml(3);
+  setHint(levelHint(idx));
   window.scrollTo(0,0);
-  setupCanvas();
-  render(levels[idx]);
+  resetStroke();setupCanvas();requestRender();
 }
-
 function goHome(){
-  document.getElementById('screen-game').style.display='none';
-  document.getElementById('screen-home').style.display='block';
-  buildHome();
-  showCard(currentIdx);
+  clearTimeout(resultTimer);
+  $('screen-game').style.display='none';
+  $('screen-home').style.display='block';
+  buildHome();showCard(currentIdx);
 }
-function goNextLevel(){const next=currentIdx+1;if(next<N)startLevel(next);else goHome();}
-
-document.getElementById('back-btn').onclick=goHome;
-document.getElementById('btn-home-ret').onclick=goHome;
-document.getElementById('btn-next-lvl').onclick=goNextLevel;
-document.getElementById('btn-retry-o').onclick=()=>{
-  document.getElementById('overlay').classList.remove('show');
-  resetGameState();setStars(0);
-  document.getElementById('feedback').textContent='';
-  document.getElementById('edge-counter').textContent=`Edges: 0 / ${levels[currentIdx].edges.length}`;
-  document.getElementById('game-hint').textContent=levels[currentIdx].hint;
-  render(levels[currentIdx]);
-};
-function showOverlay(stars){
-  const msgs=['','Good start! 💪','Great job! 🎯','Perfect! 🌟'];
-  document.getElementById('r-title').textContent=levels[currentIdx].name;
-  document.getElementById('r-stars-overlay').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
-  document.getElementById('r-msg').textContent=msgs[stars];
-  document.getElementById('btn-next-lvl').textContent=currentIdx===N-1?'Finish 🎉':'Next Level →';
-  document.getElementById('overlay').classList.add('show');
+function showResult(stars){
+  $('r-title').textContent=levelName(currentIdx);
+  $('r-stars').innerHTML=starsHtml(stars);
+  $('r-msg').textContent=T.msgs[stars];
+  $('btn-next-lvl').textContent=currentIdx===N-1?T.finish:T.next;
+  $('btn-home-ret').style.display=currentIdx===N-1?'none':'';
+  $('overlay').classList.add('show');
 }
 
-function getCanvasPos(e){
-  const r=document.getElementById('game-canvas').getBoundingClientRect();
-  return[(e.clientX-r.left)/canvasScale,(e.clientY-r.top)/canvasScale];
+/* ---------- Playing ---------- */
+const START_RADIUS=30,PASS_RADIUS=20;
+function getPos(e){
+  const r=gc.getBoundingClientRect();
+  return[(e.clientX-r.left-view.ox)/view.s,(e.clientY-r.top-view.oy)/view.s];
 }
-
 function hitNode(lvl,[px,py],radius){
-  return lvl.nodes.findIndex(([nx,ny])=>Math.hypot(px-nx,py-ny)<radius);
+  let best=-1,bestD=radius;
+  lvl.nodes.forEach(([x,y],i)=>{const d=Math.hypot(px-x,py-y);if(d<bestD){best=i;bestD=d;}});
+  return best;
 }
-
-const START_RADIUS=28, PASS_RADIUS=20;
 
 function startStroke(e){
   if(gameOver||drawing||!e.isPrimary||e.button!==0)return;
-  const lvl=levels[currentIdx],pos=getCanvasPos(e);
-  const hit=hitNode(lvl,pos,START_RADIUS);
-  if(hit===-1){setFeedback('Start on a dot and drag.');return;}
+  const lvl=levels[currentIdx],pos=getPos(e),hit=hitNode(lvl,pos,START_RADIUS);
+  if(hit===-1){setHint(T.onDot);return;}
   e.preventDefault();
+  wakeAudio();
   gc.setPointerCapture(e.pointerId);
-  resetGameState();
+  resetStroke();
   drawing=true;pointer=pos;currentNode=hit;visitedNodes=[hit];
-  setFeedback('');updateCounter(lvl);render(lvl);
+  setHint('');playStep(lvl);buzz(8);requestRender();
 }
-
 function moveStroke(e){
   if(!drawing||gameOver||!e.isPrimary)return;
-  const lvl=levels[currentIdx],from=pointer,to=getCanvasPos(e);
+  const lvl=levels[currentIdx],from=pointer,to=getPos(e);
   // Walk the segment in small steps so a fast swipe can't jump over a node
   const steps=Math.max(1,Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/6));
   for(let i=1;i<=steps&&!gameOver;i++){
@@ -449,9 +513,8 @@ function moveStroke(e){
     const hit=hitNode(lvl,[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t],PASS_RADIUS);
     if(hit!==-1&&hit!==currentNode)reachNode(lvl,hit);
   }
-  pointer=to;render(lvl);
+  pointer=to;requestRender();
 }
-
 function reachNode(lvl,hit){
   const key=edgeKey(currentNode,hit),adj=getAdj(lvl);
   if(!adj[currentNode].includes(hit))return;
@@ -461,37 +524,60 @@ function reachNode(lvl,hit){
     usedEdges.delete(key);visitedNodes.pop();
   }else{
     usedEdges.add(key);visitedNodes.push(hit);
+    burst(toView(lvl.nodes[hit]),7,90,380,0,()=>strokeColor(usedEdges.size,lvl.edges.length));
   }
   currentNode=hit;updateCounter(lvl);
-  if(isDone(lvl)){finishLevel();return;}
-  const canContinue=adj[hit].some(nb=>!usedEdges.has(edgeKey(hit,nb)));
-  setFeedback(canContinue?'':'Dead end! Slide back to undo, or lift to restart.',true);
+  if(isDone(lvl)){finishLevel(lvl);return;}
+  playStep(lvl);buzz(8);
+  const stuck=adj[hit].every(nb=>usedEdges.has(edgeKey(hit,nb)));
+  setHint(stuck?T.dead:'',stuck);
 }
-
-function finishLevel(){
-  gameOver=true;drawing=false;setFeedback('');
-  setStars(3);earnedStars[currentIdx]=3;
+function finishLevel(lvl){
+  const stars=starsNow();
+  gameOver=true;drawing=false;setHint('');
+  earnedStars[currentIdx]=Math.max(earnedStars[currentIdx],stars);
   if(unlockedUpTo===currentIdx&&currentIdx<N-1)unlockedUpTo=currentIdx+1;
   saveProgress();
-  setTimeout(()=>showOverlay(3),350);
+  playWin();buzz([20,50,20,50,60]);
+  if(!REDUCED)flashUntil=performance.now()+350;
+  lvl.nodes.forEach(n=>burst(toView(n),Math.ceil(70/lvl.nodes.length),230,1000,420,()=>`hsl(${Math.random()*360},90%,68%)`));
+  requestRender();
+  resultTimer=setTimeout(()=>showResult(stars),REDUCED?350:900);
 }
-
 // Lifting the finger breaks the stroke: start over
 function endStroke(e){
   if(!drawing||!e.isPrimary)return;
-  const lvl=levels[currentIdx],hadLines=usedEdges.size>0;
-  resetGameState();updateCounter(lvl);render(lvl);
-  setFeedback(hadLines?'You lifted your finger — start again!':'',true);
+  const failed=usedEdges.size>0;
+  resetStroke();
+  if(failed){
+    attempts++;$('game-stars').innerHTML=starsHtml(starsNow());
+    setHint(T.lifted,true);playFail();buzz(40);
+  }else setHint(levelHint(currentIdx));
+  requestRender();
 }
 
-const gc=document.getElementById('game-canvas');
 gc.addEventListener('pointerdown',startStroke);
 gc.addEventListener('pointermove',moveStroke);
 gc.addEventListener('pointerup',endStroke);
 gc.addEventListener('pointercancel',endStroke);
+$('back-btn').onclick=goHome;
+$('back-btn').setAttribute('aria-label',T.back);
+$('btn-home-ret').textContent=T.home;
+$('btn-home-ret').onclick=goHome;
+$('btn-retry-o').textContent=T.retry;
+$('btn-retry-o').onclick=()=>startLevel(currentIdx);
+$('btn-next-lvl').onclick=()=>currentIdx<N-1?startLevel(currentIdx+1):goHome();
+document.querySelectorAll('.sound-btn').forEach(b=>{
+  b.setAttribute('aria-label',T.sound);
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
+  b.onclick=()=>{muted=!muted;writeStore(MUTE_KEY,muted);showMuted();wakeAudio();};
+});
+window.addEventListener('resize',()=>{
+  if($('screen-game').style.display==='flex'){setupCanvas();requestRender();}
+  else document.querySelectorAll('.card-preview').forEach((c,i)=>drawPreview(c,levels[i],earnedStars[i]?'done':i<=unlockedUpTo?'next':'locked'));
+});
 
-window.addEventListener('resize',()=>{if(document.getElementById('screen-game').style.display!=='none'){setupCanvas();render(levels[currentIdx]);}});
-
+showMuted();
 history.scrollRestoration='manual'; // we scroll to the player's level ourselves
 loadProgress();
 buildHome();

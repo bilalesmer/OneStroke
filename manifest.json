@@ -4,8 +4,8 @@
   "description": "Draw each edge exactly once — Euler path puzzle game",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f8f8f6",
-  "theme_color": "#1D9E75",
+  "background_color": "#0B1020",
+  "theme_color": "#0B1020",
   "orientation": "portrait",
   "icons": [
     {
