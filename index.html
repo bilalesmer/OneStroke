@@ -50,9 +50,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .game-canvas{display:block;width:100%;touch-action:none;}
 .feedback{text-align:center;margin-top:10px;font-size:13px;font-weight:600;min-height:18px;}
 .edge-counter{text-align:center;font-size:12px;color:#999;margin-top:4px;min-height:16px;}
-.btn-row{display:flex;gap:8px;margin-top:10px;}
-.btn-row button{flex:1;padding:12px;border:1px solid #e0e0dc;border-radius:10px;background:#fff;color:#1a1a1a;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent;}
-.btn-row button:active{background:#f0f0ec;transform:scale(0.97);}
 
 /* OVERLAY */
 .overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,0.5);border-radius:14px;align-items:center;justify-content:center;z-index:10;}
@@ -107,9 +104,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     </div>
     <div class="feedback" id="feedback"></div>
     <div class="edge-counter" id="edge-counter"></div>
-    <div class="btn-row">
-      <button id="btn-clear">Clear</button>
-    </div>
   </div>
 </div>
 
@@ -124,24 +118,24 @@ function pEdges(n){return Array.from({length:n},(_,i)=>([i,(i+1)%n]));}
 const LW=420, LH=310;
 
 const levels=[
-  {name:"Line",hint:"A → B",
+  {name:"Line",hint:"Press on A and drag to B",
    nodes:[[80,155],[340,155]],edges:[[0,1]]},
-  {name:"Triangle",hint:"Tap nodes to travel between them",
+  {name:"Triangle",hint:"Draw it all without lifting your finger",
    nodes:[[210,45],[75,255],[345,255]],edges:[[0,1],[1,2],[2,0]]},
   {name:"Square",hint:"Visit all 4 edges exactly once",
    nodes:[[105,75],[315,75],[315,235],[105,235]],edges:[[0,1],[1,2],[2,3],[3,0]]},
-  {name:"Pine Tree",hint:"All 6 edges — start from D or E",
+  {name:"Pine Tree",hint:"All 6 edges — start from B or C",
    nodes:[[210,40],[148,172],[272,172],[55,292],[365,292]],
    edges:[[0,1],[0,2],[1,2],[1,3],[3,4],[4,2]]},
   {name:"Double Triangle",hint:"11 edges — start from B or C",
-   nodes:[[210,18],[330,148],[90,148],[210,100],[168,162],[252,162],[345,290],[75,290]],
+   nodes:[[210,18],[330,148],[90,148],[210,178],[168,232],[252,232],[345,290],[75,290]],
    edges:[[0,2],[0,1],[2,1],[3,4],[3,5],[4,5],[2,4],[1,5],[4,7],[5,6],[7,6]]},
   {name:"Diamond House",hint:"Triangle on top, X inside the square",
    nodes:[[210,30],[105,160],[315,160],[315,280],[105,280]],
    edges:[[0,1],[0,2],[1,2],[2,3],[3,4],[4,1],[1,3],[2,4]]},
-  {name:"Square in Square",hint:"Outer diamond + inner square with X",
+  {name:"Square in Square",hint:"Start from F or H",
    nodes:[[210,15],[392,155],[210,292],[28,155],[120,72],[300,72],[300,232],[120,232],[210,152]],
-   edges:[[0,4],[0,5],[1,5],[1,6],[2,6],[2,7],[3,7],[3,4],[4,5],[5,6],[6,7],[7,4],[4,8],[8,6],[5,8],[8,7]]},
+   edges:[[0,4],[0,5],[1,5],[1,6],[2,6],[2,7],[3,7],[3,4],[4,5],[5,6],[6,7],[7,4],[5,8],[8,7]]},
   {name:"Pentagon",hint:"5-sided regular shape",
    nodes:pNodes(210,158,118,5),edges:pEdges(5)},
   {name:"Hexagon",hint:"6-sided regular shape",
@@ -152,7 +146,7 @@ const N=levels.length;
 let unlockedUpTo=0;
 let earnedStars=new Array(N).fill(0);
 let currentIdx=0;
-let visitedNodes=[],usedEdges=new Set(),currentNode=-1,gameOver=false,isStuck=false;
+let visitedNodes=[],usedEdges=new Set(),currentNode=-1,gameOver=false,drawing=false,pointer=null;
 
 function edgeKey(a,b){return Math.min(a,b)+'-'+Math.max(a,b);}
 function getAdj(lvl){
@@ -173,8 +167,10 @@ function setupCanvas(){
   const wrap=gc.parentElement;
   const w=wrap.clientWidth||360;
   canvasScale=w/LW;
-  gc.width=LW;
-  gc.height=LH;
+  const px=canvasScale*(window.devicePixelRatio||1);
+  gc.width=Math.round(LW*px);
+  gc.height=Math.round(LH*px);
+  gc.getContext('2d').setTransform(px,0,0,px,0,0);
   gc.style.width=w+'px';
   gc.style.height=(LH*canvasScale)+'px';
 }
@@ -204,6 +200,13 @@ function render(lvl){
         ctx.setLineDash([8,5]);ctx.stroke();ctx.setLineDash([]);
       }
     });
+  }
+
+  // Line from the current node to the finger
+  if(drawing&&pointer&&!gameOver){
+    const[ax,ay]=lvl.nodes[currentNode];
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(pointer[0],pointer[1]);
+    ctx.strokeStyle='rgba(29,158,117,0.55)';ctx.lineWidth=3.5;ctx.lineCap='round';ctx.stroke();ctx.lineCap='butt';
   }
 
   // Nodes
@@ -239,7 +242,7 @@ function setStars(n){
   });
 }
 function resetGameState(){
-  visitedNodes=[];usedEdges=new Set();currentNode=-1;gameOver=false;isStuck=false;
+  visitedNodes=[];usedEdges=new Set();currentNode=-1;gameOver=false;drawing=false;pointer=null;
 }
 function totalScore(){return earnedStars.reduce((a,b)=>a+b,0);}
 function completedCount(){return earnedStars.filter(s=>s>0).length;}
@@ -318,14 +321,6 @@ document.getElementById('btn-retry-o').onclick=()=>{
   document.getElementById('game-hint').textContent=levels[currentIdx].hint;
   render(levels[currentIdx]);
 };
-document.getElementById('btn-clear').onclick=()=>{
-  if(gameOver)return;
-  resetGameState();setStars(0);setFeedback('');
-  document.getElementById('edge-counter').textContent=`Edges: 0 / ${levels[currentIdx].edges.length}`;
-  document.getElementById('game-hint').textContent=levels[currentIdx].hint;
-  render(levels[currentIdx]);
-};
-
 function showOverlay(stars){
   const msgs=['','Good start! 💪','Great job! 🎯','Perfect! 🌟'];
   document.getElementById('r-title').textContent=levels[currentIdx].name;
@@ -336,69 +331,77 @@ function showOverlay(stars){
 }
 
 function getCanvasPos(e){
-  const gc=document.getElementById('game-canvas');
-  const r=gc.getBoundingClientRect();
-  let cx,cy;
-  if(e.changedTouches){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
-  else{cx=e.clientX;cy=e.clientY;}
-  return[(cx-r.left)/canvasScale,(cy-r.top)/canvasScale];
+  const r=document.getElementById('game-canvas').getBoundingClientRect();
+  return[(e.clientX-r.left)/canvasScale,(e.clientY-r.top)/canvasScale];
 }
 
-function hitNode(lvl,[px,py]){
-  for(let i=0;i<lvl.nodes.length;i++){
-    const[nx,ny]=lvl.nodes[i];
-    if(Math.hypot(px-nx,py-ny)<24)return i;
-  }
-  return -1;
+function hitNode(lvl,[px,py],radius){
+  return lvl.nodes.findIndex(([nx,ny])=>Math.hypot(px-nx,py-ny)<radius);
 }
 
-function handleTap(e){
-  if(gameOver)return;
+const START_RADIUS=28, PASS_RADIUS=20;
+
+function startStroke(e){
+  if(gameOver||drawing||!e.isPrimary||e.button!==0)return;
+  const lvl=levels[currentIdx],pos=getCanvasPos(e);
+  const hit=hitNode(lvl,pos,START_RADIUS);
+  if(hit===-1){setFeedback('Start on a dot and drag.');return;}
   e.preventDefault();
-  const lvl=levels[currentIdx];
-  const hit=hitNode(lvl,getCanvasPos(e));
-  if(hit===-1)return;
+  gc.setPointerCapture(e.pointerId);
+  resetGameState();
+  drawing=true;pointer=pos;currentNode=hit;visitedNodes=[hit];
+  setFeedback('');updateCounter(lvl);render(lvl);
+}
 
-  if(currentNode===-1){
-    isStuck=false;currentNode=hit;visitedNodes=[hit];
-    document.getElementById('game-hint').textContent=`On ${nodeName(hit)} — tap a connected node`;
-    setFeedback('');updateCounter(lvl);render(lvl);
-    return;
+function moveStroke(e){
+  if(!drawing||gameOver||!e.isPrimary)return;
+  const lvl=levels[currentIdx],from=pointer,to=getCanvasPos(e);
+  // Walk the segment in small steps so a fast swipe can't jump over a node
+  const steps=Math.max(1,Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/6));
+  for(let i=1;i<=steps&&!gameOver;i++){
+    const t=i/steps;
+    const hit=hitNode(lvl,[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t],PASS_RADIUS);
+    if(hit!==-1&&hit!==currentNode)reachNode(lvl,hit);
   }
-  if(isStuck){setFeedback('Press Clear to restart.',true);return;}
-  if(hit===currentNode){setFeedback("You're already here!",true);return;}
+  pointer=to;render(lvl);
+}
 
-  const adj=getAdj(lvl);
-  if(!adj[currentNode].includes(hit)){
-    setFeedback(`No edge between ${nodeName(currentNode)} and ${nodeName(hit)}!`,true);return;
-  }
-  const key=edgeKey(currentNode,hit);
+function reachNode(lvl,hit){
+  const key=edgeKey(currentNode,hit),adj=getAdj(lvl);
+  if(!adj[currentNode].includes(hit))return;
   if(usedEdges.has(key)){
-    setFeedback(`${nodeName(Math.min(currentNode,hit))}↔${nodeName(Math.max(currentNode,hit))} already used! ✗`,true);return;
+    // Going back along the last line undoes it
+    if(visitedNodes[visitedNodes.length-2]!==hit)return;
+    usedEdges.delete(key);visitedNodes.pop();
+  }else{
+    usedEdges.add(key);visitedNodes.push(hit);
   }
-
-  usedEdges.add(key);visitedNodes.push(hit);currentNode=hit;
-  setFeedback('');
-  document.getElementById('game-hint').textContent=`On ${nodeName(hit)} — tap a connected node`;
-  updateCounter(lvl);render(lvl);
-
-  if(isDone(lvl)){
-    gameOver=true;setStars(3);earnedStars[currentIdx]=3;
-    if(unlockedUpTo===currentIdx&&currentIdx<N-1)unlockedUpTo=currentIdx+1;
-    setTimeout(()=>showOverlay(3),350);
-    return;
-  }
-
+  currentNode=hit;updateCounter(lvl);
+  if(isDone(lvl)){finishLevel();return;}
   const canContinue=adj[hit].some(nb=>!usedEdges.has(edgeKey(hit,nb)));
-  if(!canContinue){
-    isStuck=true;
-    setFeedback(`Stuck on ${nodeName(hit)}! Press Clear to try again.`,true);
-  }
+  setFeedback(canContinue?'':'Dead end! Slide back to undo, or lift to restart.',true);
+}
+
+function finishLevel(){
+  gameOver=true;drawing=false;setFeedback('');
+  setStars(3);earnedStars[currentIdx]=3;
+  if(unlockedUpTo===currentIdx&&currentIdx<N-1)unlockedUpTo=currentIdx+1;
+  setTimeout(()=>showOverlay(3),350);
+}
+
+// Lifting the finger breaks the stroke: start over
+function endStroke(e){
+  if(!drawing||!e.isPrimary)return;
+  const lvl=levels[currentIdx],hadLines=usedEdges.size>0;
+  resetGameState();updateCounter(lvl);render(lvl);
+  setFeedback(hadLines?'You lifted your finger — start again!':'',true);
 }
 
 const gc=document.getElementById('game-canvas');
-gc.addEventListener('touchend',handleTap,{passive:false});
-gc.addEventListener('click',handleTap);
+gc.addEventListener('pointerdown',startStroke);
+gc.addEventListener('pointermove',moveStroke);
+gc.addEventListener('pointerup',endStroke);
+gc.addEventListener('pointercancel',endStroke);
 
 window.addEventListener('resize',()=>{if(document.getElementById('screen-game').style.display!=='none'){setupCanvas();render(levels[currentIdx]);}});
 
