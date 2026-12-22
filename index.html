@@ -117,36 +117,126 @@ function pEdges(n){return Array.from({length:n},(_,i)=>([i,(i+1)%n]));}
 // Canvas logical size
 const LW=420, LH=310;
 
+// "ABCA" -> edges A-B, B-C, C-A. Space-separated strokes are joined into one list.
+function walk(str){
+  return str.split(' ').flatMap(p=>Array.from({length:p.length-1},(_,i)=>[p.charCodeAt(i)-65,p.charCodeAt(i+1)-65]));
+}
+// Every node linked to the one `step` places further round the ring
+function ring(n,step,off=0){return Array.from({length:n},(_,i)=>[off+i,off+(i+step)%n]);}
+// Outer ring + inner ring turned half a step, joined by triangles
+function web(n,cy,R,r){
+  return{nodes:[...pNodes(210,cy,R,n),...pNodes(210,cy,r,n,-Math.PI/2+Math.PI/n)],
+    edges:[...ring(n,1),...ring(n,1,n),...Array.from({length:n},(_,i)=>[[i,n+i],[n+i,(i+1)%n]]).flat()]};
+}
+// Triangle made of small triangles, `rows` dots on each side
+function pyramid(rows,gx,gy,top){
+  const nodes=[],edges=[],id=(row,c)=>row*(row+1)/2+c;
+  for(let row=0;row<rows;row++)for(let c=0;c<=row;c++){
+    nodes.push([210+(c-row/2)*gx,top+row*gy]);
+    if(row<rows-1)edges.push([id(row,c),id(row+1,c)],[id(row,c),id(row+1,c+1)],[id(row+1,c),id(row+1,c+1)]);
+  }
+  return{nodes,edges};
+}
+
+// Every shape must be drawable in one stroke: at most 2 nodes with an odd number of edges.
+// Names are the save keys, so renaming a level drops its saved stars.
 const levels=[
   {name:"Line",hint:"Press on A and drag to B",
    nodes:[[80,155],[340,155]],edges:[[0,1]]},
   {name:"Triangle",hint:"Draw it all without lifting your finger",
-   nodes:[[210,45],[75,255],[345,255]],edges:[[0,1],[1,2],[2,0]]},
+   nodes:[[210,45],[75,255],[345,255]],edges:pEdges(3)},
   {name:"Square",hint:"Visit all 4 edges exactly once",
-   nodes:[[105,75],[315,75],[315,235],[105,235]],edges:[[0,1],[1,2],[2,3],[3,0]]},
-  {name:"Pine Tree",hint:"All 6 edges — start from B or C",
-   nodes:[[210,40],[148,172],[272,172],[55,292],[365,292]],
+   nodes:[[105,75],[315,75],[315,235],[105,235]],edges:pEdges(4)},
+  {name:"Pentagon",nodes:pNodes(210,158,118,5),edges:pEdges(5)},
+  {name:"Hexagon",nodes:pNodes(210,158,112,6),edges:pEdges(6)},
+  {name:"Kite",nodes:[[210,25],[110,120],[210,285],[310,120]],edges:walk("BADCBD")},
+  {name:"Domino",nodes:[[70,80],[210,80],[350,80],[70,230],[210,230],[350,230]],edges:walk("BADEBCFE")},
+  {name:"Bow Tie",nodes:[[80,60],[80,250],[210,155],[340,60],[340,250]],edges:walk("CABCDEC")},
+  {name:"Envelope",nodes:[[70,60],[350,60],[350,250],[70,250],[210,160]],edges:walk("ABCDAEB")},
+  {name:"Pine Tree",
+   nodes:[[210,30],[148,165],[272,165],[55,285],[365,285]],
    edges:[[0,1],[0,2],[1,2],[1,3],[3,4],[4,2]]},
-  {name:"Double Triangle",hint:"11 edges — start from B or C",
-   nodes:[[210,18],[330,148],[90,148],[210,178],[168,232],[252,232],[345,290],[75,290]],
-   edges:[[0,2],[0,1],[2,1],[3,4],[3,5],[4,5],[2,4],[1,5],[4,7],[5,6],[7,6]]},
-  {name:"Diamond House",hint:"Triangle on top, X inside the square",
-   nodes:[[210,30],[105,160],[315,160],[315,280],[105,280]],
+  {name:"Hourglass",nodes:[[110,30],[310,30],[210,155],[110,280],[310,280]],edges:walk("ABCADCED")},
+  {name:"Star",nodes:pNodes(210,168,140,5),edges:ring(5,2)},
+  {name:"Diamond House",
+   nodes:[[210,30],[105,150],[315,150],[315,280],[105,280]],
    edges:[[0,1],[0,2],[1,2],[2,3],[3,4],[4,1],[1,3],[2,4]]},
-  {name:"Square in Square",hint:"Start from F or H",
-   nodes:[[210,15],[392,155],[210,292],[28,155],[120,72],[300,72],[300,232],[120,232],[210,152]],
+  {name:"Fish",nodes:[[40,155],[165,50],[280,155],[165,260],[385,65],[385,245]],edges:walk("BADCEFCBD")},
+  {name:"Sailboat",nodes:[[200,25],[200,190],[340,190],[60,190],[120,280],[290,280]],edges:walk("ABCADEFC")},
+  {name:"Arrow",nodes:[[390,155],[250,35],[250,110],[40,110],[40,200],[250,200],[250,275]],edges:walk("CBAGFEDCF")},
+  {name:"Crown",nodes:[[50,70],[130,160],[210,40],[290,160],[370,70],[330,280],[90,280]],edges:walk("BCDEFGABD")},
+  {name:"Pyramid",...pyramid(3,140,120,35)},
+  {name:"Hexagon Triangle",nodes:pNodes(210,155,132,6),edges:[...pEdges(6),[0,2],[2,4],[4,0]]},
+  {name:"House",nodes:[[210,25],[80,120],[340,120],[340,280],[80,280],[165,280],[165,200],[255,200],[255,280]],
+   edges:walk("BACBEFGHIDC")},
+  {name:"Heart",nodes:[[210,95],[140,30],[50,75],[65,175],[210,285],[355,175],[370,75],[280,30]],edges:walk("DABCDEFGHAF")},
+  {name:"Double Triangle",
+   nodes:[[210,22],[330,148],[90,148],[210,178],[168,232],[252,232],[345,285],[75,285]],
+   edges:[[0,2],[0,1],[2,1],[3,4],[3,5],[4,5],[2,4],[1,5],[4,7],[5,6],[7,6]]},
+  {name:"Pentagon Star",nodes:pNodes(210,168,140,5),edges:[...pEdges(5),...ring(5,2)]},
+  {name:"Bridge",nodes:[[90,85],[210,85],[330,85],[30,225],[150,225],[270,225],[390,225]],edges:walk("ADEBFGCFEABC")},
+  {name:"Tower",nodes:[[210,25],[155,105],[265,105],[110,190],[310,190],[65,280],[355,280]],edges:walk("CABCEBDEGFD")},
+  {name:"Rocket",nodes:[[210,22],[160,100],[260,100],[160,205],[260,205],[85,285],[335,285],[210,285]],edges:walk("ABFDBCGECA DHED")},
+  {name:"Cat",nodes:[[85,25],[165,85],[255,85],[335,25],[345,175],[275,280],[145,280],[75,175],[210,185]],
+   edges:walk("ABCDEFGHA HBICE")},
+  {name:"Windmill",nodes:[...[-115,-65,-25,25,65,115,155,205].map(d=>[210+135*Math.cos(d*Math.PI/180),155+135*Math.sin(d*Math.PI/180)]),[210,155]],
+   edges:walk("IABICDIEFIGHI")},
+  {name:"Candy",nodes:[[30,100],[150,100],[270,100],[390,100],[30,210],[150,210],[270,210],[390,210]],edges:walk("ABCDHGFEA BFCGB")},
+  {name:"Eight Star",nodes:pNodes(210,155,135,8,Math.PI/8),edges:ring(8,3)},
+  {name:"Chain",nodes:[[30,155],[150,155],[270,155],[390,155],[90,75],[210,75],[330,75],[90,235],[210,235],[330,235]],
+   edges:walk("AEBFCGDJCIBHA")},
+  {name:"Necklace",nodes:[[30,155],[150,155],[270,155],[390,155],[90,75],[210,75],[330,75],[90,235],[210,235],[330,235]],
+   edges:walk("AEBFCGDJCIBHA EFG")},
+  {name:"Diamond",nodes:[[110,30],[310,30],[390,120],[210,285],[30,120],[155,120],[265,120],[210,30]],edges:walk("AEDFAHFGHBCDGB")},
+  {name:"Butterfly",nodes:[[210,105],[210,205],[60,30],[45,155],[60,280],[360,30],[375,155],[360,280]],edges:walk("ACDAFGABDEBGHB")},
+  {name:"Window",nodes:[[90,35],[210,35],[330,35],[90,155],[210,155],[330,155],[90,275],[210,275],[330,275]],
+   edges:walk("ABCFIHGDA DEF BEH BD FH")},
+  {name:"Square in Square",
+   nodes:[[210,20],[392,155],[210,290],[28,155],[120,72],[300,72],[300,232],[120,232],[210,152]],
    edges:[[0,4],[0,5],[1,5],[1,6],[2,6],[2,7],[3,7],[3,4],[4,5],[5,6],[6,7],[7,4],[5,8],[8,7]]},
-  {name:"Pentagon",hint:"5-sided regular shape",
-   nodes:pNodes(210,158,118,5),edges:pEdges(5)},
-  {name:"Hexagon",hint:"6-sided regular shape",
-   nodes:pNodes(210,158,112,6),edges:pEdges(6)},
+  {name:"Prism",...web(3,195,170,42)},
+  {name:"Six Star",nodes:pNodes(210,155,135,6),edges:[...pEdges(6),...ring(6,2)]},
+  {name:"Seven Weave",nodes:pNodes(210,160,135,7),edges:[...pEdges(7),...ring(7,2)]},
+  {name:"Octo Weave",nodes:pNodes(210,155,135,8,Math.PI/8),edges:[...pEdges(8),...ring(8,2)]},
+  {name:"Hexagram",nodes:[...pNodes(210,155,136,6),...pNodes(210,155,78.5,6,-Math.PI/3)],
+   edges:walk("AGBHCIDJEKFLA GHIJKLG")},
+  {name:"Big Pyramid",...pyramid(4,115,86,25)},
+  {name:"Web",...web(5,165,140,65)},
+  {name:"Seven Knot",nodes:pNodes(210,160,135,7),edges:[...ring(7,1),...ring(7,2),...ring(7,3)]},
+  {name:"Snowflake",...web(6,155,135,68)},
 ];
+
+// Early levels name the starting dots; later ones only say what to look for
+const HELPED_LEVELS=20;
+levels.forEach((lvl,i)=>{
+  if(lvl.hint)return;
+  const odd=getAdj(lvl).flatMap((nbs,n)=>nbs.length%2?[nodeName(n)]:[]);
+  lvl.hint=!odd.length?'You can start from any dot'
+    :i<HELPED_LEVELS?`Start from ${odd[0]} or ${odd[1]}`
+    :'Start from a dot with an odd number of lines';
+});
 
 const N=levels.length;
 let unlockedUpTo=0;
 let earnedStars=new Array(N).fill(0);
 let currentIdx=0;
 let visitedNodes=[],usedEdges=new Set(),currentNode=-1,gameOver=false,drawing=false,pointer=null;
+
+// Stars are saved per level name; private mode or blocked storage just means no saving
+const SAVE_KEY='onestroke-stars';
+function loadProgress(){
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
+  if(!saved||typeof saved!=='object')return;
+  earnedStars=levels.map(l=>[1,2,3].includes(saved[l.name])?saved[l.name]:0);
+  const firstOpen=earnedStars.indexOf(0);
+  unlockedUpTo=firstOpen===-1?N-1:firstOpen;
+}
+function saveProgress(){
+  const stars={};
+  levels.forEach((l,i)=>{if(earnedStars[i])stars[l.name]=earnedStars[i];});
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(stars));}catch(e){}
+}
 
 function edgeKey(a,b){return Math.min(a,b)+'-'+Math.max(a,b);}
 function getAdj(lvl){
@@ -289,6 +379,8 @@ function buildHome(){
   });
 }
 
+function showCard(i){document.getElementById('levels-grid').children[i].scrollIntoView({block:'center'});}
+
 function startLevel(idx){
   currentIdx=idx;resetGameState();
   document.getElementById('screen-home').style.display='none';
@@ -299,6 +391,7 @@ function startLevel(idx){
   document.getElementById('edge-counter').textContent=`Edges: 0 / ${levels[idx].edges.length}`;
   document.getElementById('overlay').classList.remove('show');
   setStars(0);
+  window.scrollTo(0,0);
   setupCanvas();
   render(levels[idx]);
 }
@@ -307,6 +400,7 @@ function goHome(){
   document.getElementById('screen-game').style.display='none';
   document.getElementById('screen-home').style.display='block';
   buildHome();
+  showCard(currentIdx);
 }
 function goNextLevel(){const next=currentIdx+1;if(next<N)startLevel(next);else goHome();}
 
@@ -386,6 +480,7 @@ function finishLevel(){
   gameOver=true;drawing=false;setFeedback('');
   setStars(3);earnedStars[currentIdx]=3;
   if(unlockedUpTo===currentIdx&&currentIdx<N-1)unlockedUpTo=currentIdx+1;
+  saveProgress();
   setTimeout(()=>showOverlay(3),350);
 }
 
@@ -405,7 +500,10 @@ gc.addEventListener('pointercancel',endStroke);
 
 window.addEventListener('resize',()=>{if(document.getElementById('screen-game').style.display!=='none'){setupCanvas();render(levels[currentIdx]);}});
 
+history.scrollRestoration='manual'; // we scroll to the player's level ourselves
+loadProgress();
 buildHome();
+if(unlockedUpTo>3)showCard(unlockedUpTo);
 </script>
 </body>
 </html>
