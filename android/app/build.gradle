@@ -22,6 +22,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Lint's SARIF writer crashes on this project (IndexOutOfBounds in SarifReporter); the checks themselves still run
+    lint {
+        sarifReport = false
+    }
     // Upload key: create android/keystore.properties (never committed) to get a signed release
     def keyFile = rootProject.file('keystore.properties')
     if (keyFile.exists()) {
