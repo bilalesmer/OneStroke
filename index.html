@@ -267,6 +267,13 @@ function getAdj(lvl){
 function oddNodes(lvl){return getAdj(lvl).flatMap((nbs,i)=>nbs.length%2?[i]:[]);}
 function isDone(lvl){return usedEdges.size===lvl.edges.length;}
 
+/* ---------- Phone app features (absent on the website) ---------- */
+function nativePlugin(name){
+  const cap=window.capacitorExports;
+  return cap&&cap.Capacitor.isNativePlatform()?cap.registerPlugin(name):null;
+}
+const NativeApp=nativePlugin('App'),Haptics=nativePlugin('Haptics'),Preferences=nativePlugin('Preferences');
+
 /* ---------- Saving ---------- */
 // Stars are saved per level name; private mode or blocked storage just means no saving
 const SAVE_KEY='onestroke-stars',MUTE_KEY='onestroke-muted';
@@ -283,6 +290,16 @@ function saveProgress(){
   const stars={};
   levels.forEach((l,i)=>{if(earnedStars[i])stars[l.name]=earnedStars[i];});
   writeStore(SAVE_KEY,stars);
+  // The phone may clear web storage when space runs low, so the app keeps a second copy
+  if(Preferences)Preferences.set({key:SAVE_KEY,value:JSON.stringify(stars)}).catch(()=>{});
+}
+async function restoreFromApp(){
+  if(!Preferences||localStorage.getItem(SAVE_KEY))return;
+  const{value}=await Preferences.get({key:SAVE_KEY});
+  if(!value||localStorage.getItem(SAVE_KEY))return;
+  localStorage.setItem(SAVE_KEY,value);
+  loadProgress();
+  if($('screen-game').style.display!=='flex')buildHome();
 }
 
 /* ---------- Sound and vibration ---------- */
@@ -309,7 +326,17 @@ function pentatonic(step){return 262*Math.pow(2,Math.floor(step/5)+[0,2,4,7,9][s
 function playStep(lvl){note(pentatonic(Math.round(usedEdges.size/lvl.edges.length*12)));}
 function playWin(){[0,2,4,5,7,10].forEach((s,i)=>note(pentatonic(s+3),i*0.08,0.4,0.1,'triangle'));}
 function playFail(){note(196,0,0.16,0.09,'triangle');note(147,0.1,0.24,0.09,'triangle');}
-function buzz(pattern){if(!muted&&navigator.vibrate)navigator.vibrate(pattern);}
+const BUZZ={
+  tap:[8,h=>h.impact({style:'LIGHT'})],
+  fail:[40,h=>h.notification({type:'WARNING'})],
+  win:[[20,50,20,50,60],h=>h.notification({type:'SUCCESS'})]
+};
+function buzz(kind){
+  if(muted)return;
+  const[pattern,native]=BUZZ[kind];
+  if(Haptics)native(Haptics).catch(()=>{});
+  else if(navigator.vibrate)navigator.vibrate(pattern);
+}
 function showMuted(){
   document.body.classList.toggle('muted',muted);
   document.querySelectorAll('.sound-btn').forEach(b=>b.setAttribute('aria-pressed',String(!muted)));
@@ -503,7 +530,7 @@ function startStroke(e){
   gc.setPointerCapture(e.pointerId);
   resetStroke();
   drawing=true;pointer=pos;currentNode=hit;visitedNodes=[hit];
-  setHint('');playStep(lvl);buzz(8);requestRender();
+  setHint('');playStep(lvl);buzz('tap');requestRender();
 }
 function moveStroke(e){
   if(!drawing||gameOver||!e.isPrimary)return;
@@ -530,7 +557,7 @@ function reachNode(lvl,hit){
   }
   currentNode=hit;updateCounter(lvl);
   if(isDone(lvl)){finishLevel(lvl);return;}
-  playStep(lvl);buzz(8);
+  playStep(lvl);buzz('tap');
   const stuck=adj[hit].every(nb=>usedEdges.has(edgeKey(hit,nb)));
   setHint(stuck?T.dead:'',stuck);
 }
@@ -540,7 +567,7 @@ function finishLevel(lvl){
   earnedStars[currentIdx]=Math.max(earnedStars[currentIdx],stars);
   if(unlockedUpTo===currentIdx&&currentIdx<N-1)unlockedUpTo=currentIdx+1;
   saveProgress();
-  playWin();buzz([20,50,20,50,60]);
+  playWin();buzz('win');
   if(!REDUCED)flashUntil=performance.now()+350;
   lvl.nodes.forEach(n=>burst(toView(n),Math.ceil(70/lvl.nodes.length),230,1000,420,()=>`hsl(${Math.random()*360},90%,68%)`));
   requestRender();
@@ -553,7 +580,7 @@ function endStroke(e){
   resetStroke();
   if(failed){
     attempts++;$('game-stars').innerHTML=starsHtml(starsNow());
-    setHint(T.lifted,true);playFail();buzz(40);
+    setHint(T.lifted,true);playFail();buzz('fail');
   }else setHint(levelHint(currentIdx));
   requestRender();
 }
@@ -584,6 +611,11 @@ history.scrollRestoration='manual'; // we scroll to the player's level ourselves
 loadProgress();
 buildHome();
 if(unlockedUpTo>3)showCard(unlockedUpTo);
+restoreFromApp().catch(()=>{});
+// Android back button: from a level to the list, from the list out of the app
+if(NativeApp)NativeApp.addListener('backButton',()=>{
+  if($('screen-game').style.display==='flex')goHome();else NativeApp.minimizeApp();
+});
 </script>
 </body>
 </html>

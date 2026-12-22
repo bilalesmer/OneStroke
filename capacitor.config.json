@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.bilalesmer.onestroke",
+  "appName": "OneStroke",
+  "webDir": "www",
+  "backgroundColor": "#0B1020",
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}
