@@ -15,3 +15,12 @@ adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; s
 node scripts/android-play.mjs --check-saved
 adb logcat -d | grep -E "Capacitor/Console|AndroidRuntime" | tail -20 || true
 ! adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"
+
+# The release build is shrunk by R8, so it gets its own run
+adb uninstall "$APP"; adb logcat -c
+adb install android/app/build/outputs/apk/release/app-release.apk
+adb shell am start -W -n "$APP/.MainActivity"; sleep 10
+adb shell "$(cat replay.txt)"; sleep 3; shot 6-release-result
+adb shell input keyevent BACK; sleep 2; shot 7-release-list
+adb shell pidof "$APP" > /dev/null || { echo "Release build is not running"; exit 1; }
+! adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"

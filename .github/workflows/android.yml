@@ -23,7 +23,11 @@ jobs:
         with: {distribution: temurin, java-version: 21, cache: gradle}
       - run: npm ci
       - run: npm run sync
-      - run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Make a throwaway signing key (the real one is never on GitHub)
+        run: |
+          keytool -genkeypair -keystore android/ci.jks -storepass throwaway -keypass throwaway -alias ci -keyalg RSA -keysize 2048 -dname CN=CI
+          printf 'storeFile=ci.jks\nstorePassword=throwaway\nkeyAlias=ci\nkeyPassword=throwaway\n' > android/keystore.properties
+      - run: ./gradlew --no-daemon assembleDebug assembleRelease
         working-directory: android
       - name: Open the app on an emulator
         run: |
@@ -49,8 +53,7 @@ jobs:
           name: android
           path: |
             shots/
-            android/app/build/outputs/**/*.apk
-            android/app/build/outputs/**/*.aab
+            android/app/build/outputs/apk/debug/*.apk
 
   android-lint:
     runs-on: ubuntu-latest

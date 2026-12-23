@@ -6,3 +6,4 @@ www/
 keystore.properties
 *.p12
 *.mobileprovision
+replay.txt

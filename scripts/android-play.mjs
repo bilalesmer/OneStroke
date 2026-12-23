@@ -1,5 +1,6 @@
 // Talks to the app's web view over adb (debug builds only): real touches, then reads the result
 import {execSync} from 'node:child_process';
+import {writeFileSync} from 'node:fs';
 const adb = c => execSync(`adb ${c}`, {encoding: 'utf8'}).trim();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pid = adb('shell pidof io.github.bilalesmer.onestroke');
@@ -17,8 +18,19 @@ if (process.argv.includes('--check-saved')) {
   if (await js('earnedStars[0]') !== 3) fail('stars were lost after reopening');
   // Simulate the phone clearing web storage: the app's own copy must bring the stars back
   await js('localStorage.clear();loadProgress();restoreFromApp()');
-  if (!(await js('localStorage.getItem(SAVE_KEY)||""')).includes('Kite')) fail('stars were not restored from the app copy');
+  if (!await js('(localStorage.getItem(SAVE_KEY)||"").includes(levels[0].name)')) fail('stars were not restored from the app copy');
   console.log('OK: stars survive a restart and a storage wipe');
+  if (await js('checkForUpdate().then(()=>"ran",e=>"offline: "+e)') === undefined) fail('update check did not finish');
+  if (await js(`showUpdate({code:1,version:'0',url:'https://drive.google.com/x'},2);$('update').classList.contains('show')`)) fail('notice shown for an older version');
+  await js(`showUpdate({code:999,version:'9.9',url:'https://drive.google.com/file/d/test/view'},2);window.scrollTo(0,0)`);
+  await sleep(500);
+  execSync('adb exec-out screencap -p > shots/5b-update.png', {shell: '/bin/bash'});
+  await js("$('update').click()");
+  await sleep(4000);
+  const top = adb('shell dumpsys activity activities').match(/topResumedActivity.*/)?.[0] ?? '';
+  console.log(top);
+  if (!top || top.includes('onestroke')) fail('the download link did not open outside the app');
+  console.log('OK: download link opens in the browser');
   process.exit(0);
 }
 console.log(await js(`JSON.stringify({ua:navigator.userAgent,lang:navigator.language,w:innerWidth,h:innerHeight,
@@ -29,17 +41,21 @@ const bounds = adb('exec-out uiautomator dump /dev/tty').match(/class="android\.
 if (!bounds) fail('web view not found on screen');
 const [left, top] = bounds.slice(1).map(Number);
 console.log('web view starts at', left, top);
-await js("document.querySelector('.level-card').click()");
+const card = JSON.parse(await js(`(()=>{const r=document.querySelector('.level-card').getBoundingClientRect(),k=devicePixelRatio;
+  return JSON.stringify([${left}+Math.round((r.x+r.width/2)*k),${top}+Math.round((r.y+r.height/2)*k)])})()`));
+adb(`shell input tap ${card.join(' ')}`);
 await sleep(800);
 execSync('adb exec-out screencap -p > shots/2-level.png', {shell: '/bin/bash'});
-// Kite: B A D C B D. Points in screen pixels.
+// Hourglass: A B C A D C E D. Points in screen pixels.
 const pts = JSON.parse(await js(`(()=>{const r=gc.getBoundingClientRect(),k=devicePixelRatio;
-  return JSON.stringify([1,0,3,2,1,3].map(i=>toView(levels[0].nodes[i])).map(([x,y])=>[${left}+Math.round((x+r.x)*k),${top}+Math.round((y+r.y)*k)]))})()`));
+  return JSON.stringify([0,1,2,0,3,2,4,3].map(i=>toView(levels[0].nodes[i])).map(([x,y])=>[${left}+Math.round((x+r.x)*k),${top}+Math.round((y+r.y)*k)]))})()`));
 const cmds = [`input motionevent DOWN ${pts[0].join(' ')}`];
 for (let i = 1; i < pts.length; i++) for (const t of [0.5, 1])
   cmds.push(`input motionevent MOVE ${[0, 1].map(d => Math.round(pts[i - 1][d] + (pts[i][d] - pts[i - 1][d]) * t)).join(' ')}`);
 cmds.push(`input motionevent UP ${pts.at(-1).join(' ')}`);
 adb(`shell "${cmds.join('; ')}"`);
+// The same touches are replayed on the release build, which has no debug connection
+writeFileSync('replay.txt', [`input tap ${card.join(' ')}`, 'sleep 2', ...cmds].join('; '));
 await sleep(2000);
 execSync('adb exec-out screencap -p > shots/3-result.png', {shell: '/bin/bash'});
 if (!await js('gameOver&&earnedStars[0]===3')) fail('level 1 was not completed by touch');

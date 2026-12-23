@@ -52,6 +52,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .card-name{font-size:15px;font-weight:600;margin-top:8px;}
 .lock-icon{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2;}
 
+/* Android app only: a newer APK is out */
+.update{display:none;align-items:center;gap:12px;margin-bottom:18px;padding:12px 12px 12px 16px;border-radius:18px;border:1px solid var(--accent);background:var(--panel);color:inherit;text-decoration:none;font-size:15px;font-weight:600;}
+.update.show{display:flex;}
+.update span{flex:1;}
+.update b{padding:10px 16px;border-radius:12px;background:var(--accent);color:#06231B;}
+.update:active{opacity:0.75;}
+
 /* GAME */
 #screen-game{display:none;flex-direction:column;height:100vh;height:100dvh;max-height:920px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));touch-action:none;}
 .game-topbar{display:flex;align-items:center;gap:10px;}
@@ -91,6 +98,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
       <button class="icon-btn sound-btn"></button>
     </div>
     <div class="home-progress"><div class="home-progress-fill" id="home-progress"></div></div>
+    <a class="update" id="update" target="_blank" rel="noopener"><span id="update-text"></span><b id="update-btn"></b></a>
     <div class="levels-grid" id="levels-grid"></div>
   </div>
 
@@ -156,26 +164,13 @@ function pyramid(rows,gx,gy,top){
 // Every shape must be drawable in one stroke: at most 2 nodes with an odd number of edges.
 // Names are the save keys, so renaming a level drops its saved stars.
 const levels=[
-  {name:"Kite",nodes:[[210,25],[110,120],[210,285],[310,120]],edges:walk("BADCBD")},
-  {name:"Domino",nodes:[[70,80],[210,80],[350,80],[70,230],[210,230],[350,230]],edges:walk("BADEBCFE")},
-  {name:"Bow Tie",nodes:[[80,60],[80,250],[210,155],[340,60],[340,250]],edges:walk("CABCDEC")},
-  {name:"Envelope",nodes:[[70,60],[350,60],[350,250],[70,250],[210,160]],edges:walk("ABCDAEB")},
-  {name:"Pine Tree",
-   nodes:[[210,30],[148,165],[272,165],[55,285],[365,285]],
-   edges:[[0,1],[0,2],[1,2],[1,3],[3,4],[4,2]]},
   {name:"Hourglass",nodes:[[110,30],[310,30],[210,155],[110,280],[310,280]],edges:walk("ABCADCED")},
-  {name:"Star",nodes:pNodes(210,168,140,5),edges:ring(5,2)},
   {name:"Diamond House",
    nodes:[[210,30],[105,150],[315,150],[315,280],[105,280]],
    edges:[[0,1],[0,2],[1,2],[2,3],[3,4],[4,1],[1,3],[2,4]]},
   {name:"Fish",nodes:[[40,155],[165,50],[280,155],[165,260],[385,65],[385,245]],edges:walk("BADCEFCBD")},
-  {name:"Sailboat",nodes:[[200,25],[200,190],[340,190],[60,190],[120,280],[290,280]],edges:walk("ABCADEFC")},
-  {name:"Arrow",nodes:[[390,155],[250,35],[250,110],[40,110],[40,200],[250,200],[250,275]],edges:walk("CBAGFEDCF")},
-  {name:"Crown",nodes:[[50,70],[130,160],[210,40],[290,160],[370,70],[330,280],[90,280]],edges:walk("BCDEFGABD")},
   {name:"Pyramid",...pyramid(3,140,120,35)},
   {name:"Hexagon Triangle",nodes:pNodes(210,155,132,6),edges:[...pEdges(6),[0,2],[2,4],[4,0]]},
-  {name:"House",nodes:[[210,25],[80,120],[340,120],[340,280],[80,280],[165,280],[165,200],[255,200],[255,280]],
-   edges:walk("BACBEFGHIDC")},
   {name:"Heart",nodes:[[210,95],[140,30],[50,75],[65,175],[210,285],[355,175],[370,75],[280,30]],edges:walk("DABCDEFGHAF")},
   {name:"Double Triangle",
    nodes:[[210,22],[330,148],[90,148],[210,178],[168,232],[252,232],[345,285],[75,285]],
@@ -189,7 +184,6 @@ const levels=[
   {name:"Windmill",nodes:[...[-115,-65,-25,25,65,115,155,205].map(d=>[210+135*Math.cos(d*Math.PI/180),155+135*Math.sin(d*Math.PI/180)]),[210,155]],
    edges:walk("IABICDIEFIGHI")},
   {name:"Candy",nodes:[[30,100],[150,100],[270,100],[390,100],[30,210],[150,210],[270,210],[390,210]],edges:walk("ABCDHGFEA BFCGB")},
-  {name:"Eight Star",nodes:pNodes(210,155,135,8,Math.PI/8),edges:ring(8,3)},
   {name:"Chain",nodes:[[30,155],[150,155],[270,155],[390,155],[90,75],[210,75],[330,75],[90,235],[210,235],[330,235]],
    edges:walk("AEBFCGDJCIBHA")},
   {name:"Necklace",nodes:[[30,155],[150,155],[270,155],[390,155],[90,75],[210,75],[330,75],[90,235],[210,235],[330,235]],
@@ -217,11 +211,10 @@ const levels=[
 const TR=(navigator.language||'').toLowerCase().startsWith('tr');
 document.documentElement.lang=TR?'tr':'en';
 const TR_NAMES={
-  'Kite':'Uçurtma','Domino':'Domino','Bow Tie':'Papyon','Envelope':'Zarf','Pine Tree':'Çam Ağacı','Hourglass':'Kum Saati',
-  'Star':'Yıldız','Diamond House':'Çatılı Ev','Fish':'Balık','Sailboat':'Yelkenli','Arrow':'Ok','Crown':'Taç','Pyramid':'Piramit',
-  'Hexagon Triangle':'Altıgende Üçgen','House':'Ev','Heart':'Kalp','Double Triangle':'Çift Üçgen','Pentagon Star':'Beşgen Yıldız',
-  'Bridge':'Köprü','Tower':'Kule','Rocket':'Roket','Cat':'Kedi','Windmill':'Yel Değirmeni','Candy':'Şeker','Eight Star':'Sekizli Yıldız',
-  'Chain':'Zincir','Necklace':'Kolye','Diamond':'Elmas','Butterfly':'Kelebek','Window':'Pencere','Square in Square':'Kare İçinde Kare',
+  'Hourglass':'Kum Saati',
+  'Diamond House':'Çatılı Ev','Fish':'Balık','Pyramid':'Piramit',
+  'Hexagon Triangle':'Altıgende Üçgen','Heart':'Kalp','Double Triangle':'Çift Üçgen','Pentagon Star':'Beşgen Yıldız',
+  'Bridge':'Köprü','Tower':'Kule','Rocket':'Roket','Cat':'Kedi','Windmill':'Yel Değirmeni','Candy':'Şeker',  'Chain':'Zincir','Necklace':'Kolye','Diamond':'Elmas','Butterfly':'Kelebek','Window':'Pencere','Square in Square':'Kare İçinde Kare',
   'Prism':'Prizma','Six Star':'Altılı Yıldız','Seven Weave':'Yedili Örgü','Octo Weave':'Sekizli Örgü','Hexagram':'Altı Köşeli Yıldız',
   'Big Pyramid':'Büyük Piramit','Web':'Örümcek Ağı','Seven Knot':'Yedili Düğüm','Snowflake':'Kar Tanesi'};
 const T=TR?{
@@ -234,6 +227,7 @@ const T=TR?{
   dead:'Çıkmaz yol! Geri kay ya da baştan başla',
   msgs:['','Bitirdin!','Çok iyi!','İlk denemede, mükemmel!'],
   next:'Sonraki bölüm',finish:'Bölümlere dön',retry:'Tekrar oyna',home:'Bölümler',
+  update:v=>`Yeni sürüm var (${v})`,download:'İndir',
   back:'Geri',sound:'Ses',levels:(a,b)=>`${a} / ${b} bölüm`
 }:{
   first:"Start on a flashing dot and don't lift your finger",
@@ -245,12 +239,13 @@ const T=TR?{
   dead:'Dead end! Slide back or start again',
   msgs:['','You did it!','Great job!','First try, perfect!'],
   next:'Next level',finish:'Back to levels',retry:'Play again',home:'Levels',
+  update:v=>`New version available (${v})`,download:'Download',
   back:'Back',sound:'Sound',levels:(a,b)=>`${a} / ${b} levels`
 };
 
 const $=id=>document.getElementById(id);
 const N=levels.length;
-const HELPED_LEVELS=15; // early levels flash the starting dots; later ones only say what to look for
+const HELPED_LEVELS=3; // early levels flash the starting dots; later ones only say what to look for
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let unlockedUpTo=0,earnedStars=new Array(N).fill(0),currentIdx=0;
@@ -273,6 +268,22 @@ function nativePlugin(name){
   return cap&&cap.Capacitor.isNativePlatform()?cap.registerPlugin(name):null;
 }
 const NativeApp=nativePlugin('App'),Haptics=nativePlugin('Haptics'),Preferences=nativePlugin('Preferences');
+
+// The APK does not come from a store, so the app itself looks for a newer one.
+// version.json lives on the website; raise it there when a new APK is uploaded.
+const VERSION_URL='https://bilalesmer.github.io/OneStroke/version.json';
+async function checkForUpdate(){
+  if(!NativeApp||window.Capacitor.getPlatform()!=='android')return;
+  const[info,res]=await Promise.all([NativeApp.getInfo(),fetch(VERSION_URL,{cache:'no-store'})]);
+  if(res.ok)showUpdate(await res.json(),Number(info.build));
+}
+function showUpdate(latest,installedCode){
+  if(!(latest.code>installedCode)||!String(latest.url).startsWith('https://drive.google.com/'))return;
+  $('update-text').textContent=T.update(latest.version);
+  $('update-btn').textContent=T.download;
+  $('update').href=latest.url;
+  $('update').classList.add('show');
+}
 
 /* ---------- Saving ---------- */
 // Stars are saved per level name; private mode or blocked storage just means no saving
@@ -612,6 +623,7 @@ loadProgress();
 buildHome();
 if(unlockedUpTo>3)showCard(unlockedUpTo);
 restoreFromApp().catch(()=>{});
+checkForUpdate().catch(()=>{}); // offline: just play
 // Android back button: from a level to the list, from the list out of the app
 if(NativeApp)NativeApp.addListener('backButton',()=>{
   if($('screen-game').style.display==='flex')goHome();else NativeApp.minimizeApp();
