@@ -98,7 +98,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
       <button class="icon-btn sound-btn"></button>
     </div>
     <div class="home-progress"><div class="home-progress-fill" id="home-progress"></div></div>
-    <a class="update" id="update" target="_blank" rel="noopener"><span id="update-text"></span><b id="update-btn"></b></a>
+    <a class="update" id="update"><span id="update-text"></span><b id="update-btn"></b></a>
     <div class="levels-grid" id="levels-grid"></div>
   </div>
 
@@ -281,7 +281,7 @@ function showUpdate(latest,installedCode){
   if(!(latest.code>installedCode)||!String(latest.url).startsWith('https://drive.google.com/'))return;
   $('update-text').textContent=T.update(latest.version);
   $('update-btn').textContent=T.download;
-  $('update').href=latest.url;
+  $('update').href=latest.url; // a plain link: the app hands outside addresses to the browser, but drops target=_blank
   $('update').classList.add('show');
 }
 

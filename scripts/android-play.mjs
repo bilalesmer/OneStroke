@@ -14,6 +14,15 @@ const send = (method, params) => new Promise(r => { waiting[++id] = r; ws.send(J
 const js = async e => (await send('Runtime.evaluate', {expression: e, returnByValue: true, awaitPromise: true})).result.value;
 const fail = m => { console.error('FAIL:', m); process.exit(1); };
 
+// The web view may start below the status bar, so page coordinates need its position on the screen
+const bounds = adb('exec-out uiautomator dump /dev/tty').match(/class="android\.webkit\.WebView"[^>]*?bounds="\[(\d+),(\d+)\]/);
+if (!bounds) fail('web view not found on screen');
+const [left, top] = bounds.slice(1).map(Number);
+console.log('web view starts at', left, top);
+// Screen position of the middle of an element
+const middle = async sel => JSON.parse(await js(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect(),k=devicePixelRatio;
+  return JSON.stringify([${left}+Math.round((r.x+r.width/2)*k),${top}+Math.round((r.y+r.height/2)*k)])})()`));
+
 if (process.argv.includes('--check-saved')) {
   if (await js('earnedStars[0]') !== 3) fail('stars were lost after reopening');
   // Simulate the phone clearing web storage: the app's own copy must bring the stars back
@@ -25,24 +34,18 @@ if (process.argv.includes('--check-saved')) {
   await js(`showUpdate({code:999,version:'9.9',url:'https://drive.google.com/file/d/test/view'},2);window.scrollTo(0,0)`);
   await sleep(500);
   execSync('adb exec-out screencap -p > shots/5b-update.png', {shell: '/bin/bash'});
-  await js("$('update').click()");
+  adb(`shell input tap ${(await middle('#update-btn')).join(' ')}`);
   await sleep(4000);
-  const top = adb('shell dumpsys activity activities').match(/topResumedActivity.*/)?.[0] ?? '';
-  console.log(top);
-  if (!top || top.includes('onestroke')) fail('the download link did not open outside the app');
+  const front = adb('shell dumpsys activity activities').match(/topResumedActivity.*/)?.[0] ?? '';
+  console.log(front);
+  if (!front || front.includes('onestroke')) fail('the download link did not open outside the app');
   console.log('OK: download link opens in the browser');
   process.exit(0);
 }
 console.log(await js(`JSON.stringify({ua:navigator.userAgent,lang:navigator.language,w:innerWidth,h:innerHeight,
   safeTop:getComputedStyle($('screen-home')).paddingTop,app:!!NativeApp,haptics:!!Haptics,prefs:!!Preferences})`));
 if (!await js('!!(NativeApp&&Haptics&&Preferences)')) fail('native features are missing');
-// The web view may start below the status bar, so page coordinates need its position on the screen
-const bounds = adb('exec-out uiautomator dump /dev/tty').match(/class="android\.webkit\.WebView"[^>]*?bounds="\[(\d+),(\d+)\]/);
-if (!bounds) fail('web view not found on screen');
-const [left, top] = bounds.slice(1).map(Number);
-console.log('web view starts at', left, top);
-const card = JSON.parse(await js(`(()=>{const r=document.querySelector('.level-card').getBoundingClientRect(),k=devicePixelRatio;
-  return JSON.stringify([${left}+Math.round((r.x+r.width/2)*k),${top}+Math.round((r.y+r.height/2)*k)])})()`));
+const card = await middle('.level-card');
 adb(`shell input tap ${card.join(' ')}`);
 await sleep(800);
 execSync('adb exec-out screencap -p > shots/2-level.png', {shell: '/bin/bash'});
