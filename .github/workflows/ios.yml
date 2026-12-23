@@ -1,10 +1,9 @@
 # Builds the iOS app and opens it on a simulated phone.
+# Runs only when started by hand: the game ships as an Android APK for now.
 # Nothing here signs or publishes anything.
 name: iOS app
 on:
   workflow_dispatch:
-  push:
-    paths: ['index.html', 'ios/**', 'scripts/**', 'package*.json', 'capacitor.config.json', '.github/workflows/ios.yml']
 permissions:
   contents: read
 concurrency:
