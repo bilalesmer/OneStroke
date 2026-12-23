@@ -23,6 +23,14 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .icon-btn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;flex:none;}
 .icon-btn:active{transform:scale(0.94);}
 .icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+/* Website only: get the Android app */
+.apk-btn{display:none;align-items:center;gap:8px;height:44px;margin-left:auto;padding:0 14px;border-radius:14px;background:var(--accent);color:#06231B;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;}
+.apk-btn.show{display:flex;}
+.apk-btn:active{transform:scale(0.96);}
+.apk-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+/* phones: words without the arrow; very narrow ones: the arrow and "APK" */
+@media (max-width:430px){.apk-btn{padding:0 12px;}.apk-btn svg{display:none;}}
+@media (max-width:379px){.apk-btn{gap:6px;}.apk-btn svg{display:block;}.apk-btn .verb{display:none;}}
 .sound-btn .waves{display:block;}
 .sound-btn .cross{display:none;}
 .muted .sound-btn{color:var(--muted);}
@@ -95,6 +103,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
         <h1 class="home-title">OneStroke</h1>
         <div class="home-score"><b>★ <span id="home-score">0</span></b> · <span id="home-count"></span></div>
       </div>
+      <a class="apk-btn" id="apk-btn" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span id="apk-text"></span></a>
       <button class="icon-btn sound-btn"></button>
     </div>
     <div class="home-progress"><div class="home-progress-fill" id="home-progress"></div></div>
@@ -227,7 +236,7 @@ const T=TR?{
   dead:'Çıkmaz yol! Geri kay ya da baştan başla',
   msgs:['','Bitirdin!','Çok iyi!','İlk denemede, mükemmel!'],
   next:'Sonraki bölüm',finish:'Bölümlere dön',retry:'Tekrar oyna',home:'Bölümler',
-  update:v=>`Yeni sürüm var (${v})`,download:'İndir',
+  update:v=>`Yeni sürüm var (${v})`,download:'İndir',apk:'APK<span class="verb"> indir</span>',
   back:'Geri',sound:'Ses',levels:(a,b)=>`${a} / ${b} bölüm`
 }:{
   first:"Start on a flashing dot and don't lift your finger",
@@ -239,7 +248,7 @@ const T=TR?{
   dead:'Dead end! Slide back or start again',
   msgs:['','You did it!','Great job!','First try, perfect!'],
   next:'Next level',finish:'Back to levels',retry:'Play again',home:'Levels',
-  update:v=>`New version available (${v})`,download:'Download',
+  update:v=>`New version available (${v})`,download:'Download',apk:'<span class="verb">Download </span>APK',
   back:'Back',sound:'Sound',levels:(a,b)=>`${a} / ${b} levels`
 };
 
@@ -269,9 +278,17 @@ function nativePlugin(name){
 }
 const NativeApp=nativePlugin('App'),Haptics=nativePlugin('Haptics'),Preferences=nativePlugin('Preferences');
 
-// The APK does not come from a store, so the app itself looks for a newer one.
-// version.json lives on the website; raise it there when a new APK is uploaded.
+// The APK does not come from a store: the website links to it and the app itself looks for a newer one.
+// Both read version.json on the website; raise it there when a new APK is uploaded.
 const VERSION_URL='https://bilalesmer.github.io/OneStroke/version.json';
+async function showApkButton(){
+  if(NativeApp)return;
+  const res=await fetch('version.json',{cache:'no-store'});
+  if(!res.ok)return;
+  $('apk-text').innerHTML=T.apk;
+  $('apk-btn').href=(await res.json()).url;
+  $('apk-btn').classList.add('show');
+}
 async function checkForUpdate(){
   if(!NativeApp||window.Capacitor.getPlatform()!=='android')return;
   const[info,res]=await Promise.all([NativeApp.getInfo(),fetch(VERSION_URL,{cache:'no-store'})]);
@@ -624,6 +641,7 @@ buildHome();
 if(unlockedUpTo>3)showCard(unlockedUpTo);
 restoreFromApp().catch(()=>{});
 checkForUpdate().catch(()=>{}); // offline: just play
+showApkButton().catch(()=>{});
 // Android back button: from a level to the list, from the list out of the app
 if(NativeApp)NativeApp.addListener('backButton',()=>{
   if($('screen-game').style.display==='flex')goHome();else NativeApp.minimizeApp();
