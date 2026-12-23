@@ -1,0 +1,2 @@
+# GitHub Pages: the website is only the game; the app projects are not part of it
+exclude: [android, ios, scripts, store, node_modules, www, package.json, package-lock.json, capacitor.config.json]
