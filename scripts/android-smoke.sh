@@ -20,7 +20,7 @@ adb logcat -d | grep -E "Capacitor/Console|AndroidRuntime" | tail -20 || true
 adb uninstall "$APP"; adb logcat -c
 adb install android/app/build/outputs/apk/release/app-release.apk
 adb shell am start -W -n "$APP/.MainActivity"; sleep 10
-adb shell "$(cat replay.txt)"; sleep 3; shot 6-release-result
+adb shell "$(cat replay.txt)"; sleep 5; shot 6-release-result
 adb shell input keyevent BACK; sleep 2; shot 7-release-list
 adb shell pidof "$APP" > /dev/null || { echo "Release build is not running"; exit 1; }
 ! adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"

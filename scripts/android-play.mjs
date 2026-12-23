@@ -12,6 +12,7 @@ let id = 0; const waiting = {};
 ws.onmessage = m => { const d = JSON.parse(m.data); waiting[d.id]?.(d.result); };
 const send = (method, params) => new Promise(r => { waiting[++id] = r; ws.send(JSON.stringify({id, method, params})); });
 const js = async e => (await send('Runtime.evaluate', {expression: e, returnByValue: true, awaitPromise: true})).result.value;
+const until = async (e, what) => { for (let i = 0; i < 40; i++) { if (await js(e)) return; await sleep(500); } fail(what); };
 const fail = m => { console.error('FAIL:', m); process.exit(1); };
 
 // The web view may start below the status bar, so page coordinates need its position on the screen
@@ -35,8 +36,11 @@ if (process.argv.includes('--check-saved')) {
   await sleep(500);
   execSync('adb exec-out screencap -p > shots/5b-update.png', {shell: '/bin/bash'});
   adb(`shell input tap ${(await middle('#update-btn')).join(' ')}`);
-  await sleep(4000);
-  const front = adb('shell dumpsys activity activities').match(/topResumedActivity.*/)?.[0] ?? '';
+  let front = '';
+  for (let i = 0; i < 15 && (!front || front.includes('onestroke')); i++) {
+    await sleep(1000);
+    front = adb('shell dumpsys activity activities').match(/topResumedActivity.*/)?.[0] ?? '';
+  }
   console.log(front);
   if (!front || front.includes('onestroke')) fail('the download link did not open outside the app');
   console.log('OK: download link opens in the browser');
@@ -47,7 +51,8 @@ console.log(await js(`JSON.stringify({ua:navigator.userAgent,lang:navigator.lang
 if (!await js('!!(NativeApp&&Haptics&&Preferences)')) fail('native features are missing');
 const card = await middle('.level-card');
 adb(`shell input tap ${card.join(' ')}`);
-await sleep(800);
+await until("view.w>0&&$('screen-game').style.display==='flex'", 'level 1 did not open');
+await sleep(1500);
 execSync('adb exec-out screencap -p > shots/2-level.png', {shell: '/bin/bash'});
 // Hourglass: A B C A D C E D. Points in screen pixels.
 const pts = JSON.parse(await js(`(()=>{const r=gc.getBoundingClientRect(),k=devicePixelRatio;
@@ -58,8 +63,9 @@ for (let i = 1; i < pts.length; i++) for (const t of [0.5, 1])
 cmds.push(`input motionevent UP ${pts.at(-1).join(' ')}`);
 adb(`shell "${cmds.join('; ')}"`);
 // The same touches are replayed on the release build, which has no debug connection
-writeFileSync('replay.txt', [`input tap ${card.join(' ')}`, 'sleep 2', ...cmds].join('; '));
-await sleep(2000);
+writeFileSync('replay.txt', [`input tap ${card.join(' ')}`, 'sleep 6', ...cmds].join('; '));
+await sleep(1000);
+await until("$('overlay').classList.contains('show')", 'level 1 was not completed by touch');
 execSync('adb exec-out screencap -p > shots/3-result.png', {shell: '/bin/bash'});
 if (!await js('gameOver&&earnedStars[0]===3')) fail('level 1 was not completed by touch');
 console.log('OK: level 1 completed by touch');
