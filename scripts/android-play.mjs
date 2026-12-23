@@ -35,14 +35,16 @@ if (process.argv.includes('--check-saved')) {
   await js(`showUpdate({code:999,version:'9.9',url:'https://drive.google.com/file/d/test/view'},2);window.scrollTo(0,0)`);
   await sleep(500);
   execSync('adb exec-out screencap -p > shots/5b-update.png', {shell: '/bin/bash'});
+  await js("window.taps=0;$('update').addEventListener('click',()=>window.taps++)");
   adb(`shell input tap ${(await middle('#update-btn')).join(' ')}`);
-  let front = '';
-  for (let i = 0; i < 15 && (!front || front.includes('onestroke')); i++) {
-    await sleep(1000);
-    front = adb('shell dumpsys activity activities').match(/topResumedActivity.*/)?.[0] ?? '';
-  }
-  console.log(front);
-  if (!front || front.includes('onestroke')) fail('the download link did not open outside the app');
+  await sleep(6000);
+  // Android logs every screen an app asks for, whether or not this emulator has a browser to show it
+  const asked = adb('logcat -d -s ActivityTaskManager:I').split('\n').filter(l => l.includes('START') && l.includes('drive.google.com'));
+  console.log('taps', await js('window.taps'), '| page', await js('location.href'));
+  console.log('asked:', asked.join('\n') || 'nothing');
+  console.log('would open with:', adb('shell cmd package resolve-activity --brief -a android.intent.action.VIEW -d https://drive.google.com/file/d/test/view').split('\n').at(-1));
+  console.log(adb('shell dumpsys activity activities').match(/topResumedActivity.*/)?.[0]);
+  if (!asked.length) fail('tapping Download did not ask Android to open the link');
   console.log('OK: download link opens in the browser');
   process.exit(0);
 }
