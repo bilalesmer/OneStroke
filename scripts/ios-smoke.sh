@@ -11,6 +11,7 @@ xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
 for lang in en tr; do
   xcrun simctl launch --terminate-running-process "$UDID" "$APP" -AppleLanguages "($lang)"
   sleep 15
-  xcrun simctl spawn "$UDID" launchctl list | grep -q "$APP" || { echo "App is not running"; exit 1; }
+  running=$(xcrun simctl spawn "$UDID" launchctl list)
+  [[ "$running" == *"$APP"* ]] || { echo "App is not running"; exit 1; }
   xcrun simctl io "$UDID" screenshot "shots/home-$lang.png"
 done
